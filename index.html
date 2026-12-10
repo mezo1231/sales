@@ -872,5 +872,57 @@ save=function(show){
   if(show)panel(rcpHtml(inv))
 };
 </script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+if(!window.firebase)return;
+firebase.initializeApp({apiKey:"AIzaSyAhSWZzCAVWKY432yeNQjopK7TQAOwSssQ",authDomain:"mezo-30492.firebaseapp.com",projectId:"mezo-30492",storageBucket:"mezo-30492.firebasestorage.app",messagingSenderId:"603957291140",appId:"1:603957291140:web:130ac688d380675211fad1"});
+var auth=firebase.auth(),db=firebase.firestore();
+db.enablePersistence({synchronizeTabs:true}).catch(function(){});
+var ARR=["p","i","b","c","s"],OBJ=["cfg","sq"],G={p:"P",i:"I",b:"B",c:"C",s:"S",cfg:"cfg",sq:"SQ"},known={},uid=null,unsubs=[],base=window.sv;
+window._sv=base;
+function cj(o){if(Array.isArray(o))return"["+o.map(cj).join(",")+"]";if(o&&typeof o==="object")return"{"+Object.keys(o).sort().filter(function(x){return o[x]!==undefined}).map(function(x){return JSON.stringify(x)+":"+cj(o[x])}).join(",")+"}";return JSON.stringify(o)}
+function rid(r){return String(r.id!=null?r.id:r.no)}
+function root(){return db.collection("users").doc(uid)}
+function col(k){return root().collection(k)}
+function meta(k){return root().collection("meta").doc(k)}
+function commit(ops){for(var i=0;i<ops.length;i+=400){(function(p){var b=db.batch();p.forEach(function(o){o.del?b.delete(o.ref):b.set(o.ref,o.data)});b.commit().catch(function(e){console.error(e)})})(ops.slice(i,i+400))}}
+function pushArr(k){var cur=window.ld(k,[]),map={},kn=known[k]||{},ops=[];
+cur.forEach(function(r){var id=rid(r),j=cj(r);map[id]=j;if(kn[id]!==j)ops.push({ref:col(k).doc(id),data:JSON.parse(j)})});
+Object.keys(kn).forEach(function(id){if(!(id in map))ops.push({ref:col(k).doc(id),del:1})});
+known[k]=map;commit(ops)}
+function pushObj(k,v){meta(k).set(JSON.parse(cj(v))).catch(function(e){console.error(e)})}
+var tm;function redraw(){clearTimeout(tm);tm=setTimeout(function(){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(!window.cart||!window.cart.length)draw()}catch(e){}},300)}
+function apply(k,v){base(k,v);window[G[k]]=v;if(k==="cfg"&&window.applyCfg)try{applyCfg()}catch(e){}redraw()}
+function listenArr(k){return col(k).onSnapshot(function(s){
+var arr=window.ld(k,[]),idx={},kn=known[k]||(known[k]={}),ch=false;
+arr.forEach(function(r,i){idx[rid(r)]=i});
+s.docChanges().forEach(function(c){var id=c.doc.id,d=c.doc.data();
+if(c.type==="removed"){if(id in idx){arr[idx[id]]=null;ch=true}delete kn[id];return}
+var j=cj(d);if(kn[id]===j)return;kn[id]=j;if(id in idx)arr[idx[id]]=d;else arr.push(d);ch=true});
+if(ch){arr=arr.filter(Boolean);if(k==="i")arr.sort(function(a,b){return b.id-a.id});apply(k,arr)}},function(e){console.error(e)})}
+function listenObj(k){return meta(k).onSnapshot(function(d){
+if(!d.exists){pushObj(k,window.ld(k,{}));return}
+if(d.metadata.hasPendingWrites)return;
+var r=d.data(),cur=window.ld(k,{}),nv;
+if(k==="sq"){nv=Object.assign({},cur);Object.keys(r).forEach(function(x){nv[x]=Math.max(nv[x]||0,r[x]||0)})}else nv=Object.assign({},cur,r);
+if(cj(nv)!==cj(cur))apply(k,nv);
+if(k==="sq"&&cj(nv)!==cj(r))pushObj(k,nv)},function(e){console.error(e)})}
+window.sv=function(k,v){base(k,v);if(!uid)return;if(ARR.indexOf(k)>-1)pushArr(k);else if(OBJ.indexOf(k)>-1)pushObj(k,v)};
+function start(){unsubs.forEach(function(u){u()});unsubs=[];known={};
+ARR.forEach(function(k){unsubs.push(listenArr(k));pushArr(k)});OBJ.forEach(function(k){unsubs.push(listenObj(k))})}
+var ov=document.createElement("div");
+ov.style.cssText="position:fixed;inset:0;z-index:99999;background:#111;color:#fff;display:none;align-items:center;justify-content:center;direction:rtl";
+var st="padding:12px;border-radius:8px;border:0;font-size:16px;";
+ov.innerHTML='<div style="width:min(340px,90vw);display:grid;gap:12px"><h2 style="margin:0;text-align:center">تسجيل الدخول</h2><input id="fe" type="email" placeholder="الإيميل" autocomplete="username" style="'+st+'"><input id="fp" type="password" placeholder="كلمة المرور" autocomplete="current-password" style="'+st+'"><button id="fb" style="'+st+'background:#2f6fed;color:#fff">دخول</button><div id="fm" style="color:#ff9a9a;min-height:1.3em;text-align:center"></div></div>';
+document.body.appendChild(ov);
+document.getElementById("fb").onclick=function(){var m=document.getElementById("fm");m.textContent="";
+auth.signInWithEmailAndPassword(document.getElementById("fe").value.trim(),document.getElementById("fp").value).catch(function(e){m.textContent=e.code==="auth/network-request-failed"?"تأكد من الاتصال بالإنترنت":"الإيميل أو كلمة المرور غلط ("+e.code+")"})};
+auth.onAuthStateChanged(function(u){if(!u){uid=null;unsubs.forEach(function(x){x()});unsubs=[];ov.style.display="flex"}else{ov.style.display="none";uid=u.uid;start()}});
+})();
+</script>
 </body>
 </html>
