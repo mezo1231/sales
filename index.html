@@ -89,7 +89,7 @@ select{font:inherit;width:100%;padding:12px;border:2px solid var(--line);border-
 <div id="cam"><video id="vid" playsinline muted></video><button onclick="stopScan()">إغلاق الكاميرا</button></div>
 <script>
 /* تصفير لمرة واحدة على الجهاز: بيمسح الأصناف والفواتير والمشتريات والعملاء والموردين. الإعدادات والـPIN بيفضلوا */
-(function(){try{if(localStorage.getItem("reset_v2")!=="1"){["p","i","b","c","s","drafts","draft","sq","lb","seeded","pe_b","pe_r","pe_w"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("reset_v2","1")}}catch(e){}})();
+(function(){try{if(localStorage.getItem("reset_v3")!=="1"){["p","i","b","c","s","drafts","draft","sq","lb","seeded","pe_b","pe_r","pe_w"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("reset_v3","1")}}catch(e){}})();
 var CUR="",tab="sale",sc=null,cur=null,cart=[],disc=0,showP=false;
 function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=13,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=14,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -961,18 +961,20 @@ window.sv=function(k,v){base(k,v);if(!uid)return;if(ARR.indexOf(k)>-1)pushArr(k)
 function start(){unsubs.forEach(function(u){u()});unsubs=[];known={};
 ARR.forEach(function(k){unsubs.push(listenArr(k));pushArr(k)});OBJ.forEach(function(k){unsubs.push(listenObj(k))})}
 /* تصفير السحابة مرة واحدة: العلامة بتتسجل في السحابة نفسها عشان أي جهاز تاني ما يعيدش المسح */
-function wipeCol(k){return col(k).get({source:"server"}).then(function(s){var ds=s.docs,p=Promise.resolve();for(var i=0;i<ds.length;i+=400)(function(part){p=p.then(function(){var b=db.batch();part.forEach(function(x){b.delete(x.ref)});return b.commit()})})(ds.slice(i,i+400));return p})}
+function wipeCol(k){return col(k).get({source:"server"}).then(function(s){var ds=s.docs,p=Promise.resolve();for(var i=0;i<ds.length;i+=400)(function(part){p=p.then(function(){var b=db.batch();part.forEach(function(x){b.delete(x.ref)});return b.commit()})})(ds.slice(i,i+400));return p.then(function(){return ds.length})})}
+function rmsg(t){try{askBox("<b>مسح السحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">"+esc(t)+"</div>",[["تمام",null]])}catch(e){alert(t)}}
 function cloudReset(){
 var rd=meta("reset");
 return rd.get({source:"server"}).then(function(d){
-if(d.exists&&((d.data()||{}).v||0)>=2)return;
-return rd.set({v:2,at:Date.now()}).then(function(){
-var chain=Promise.resolve();
-ARR.forEach(function(k){chain=chain.then(function(){return wipeCol(k)})});
+if(d.exists&&((d.data()||{}).v||0)>=3)return;
+return rd.set({v:3,at:Date.now()}).then(function(){
+var tot=0,chain=Promise.resolve();
+ARR.forEach(function(k){chain=chain.then(function(){return wipeCol(k)}).then(function(n){tot+=n})});
 chain=chain.then(function(){return meta("sq").delete()});
-return chain.then(function(){say("تم مسح بيانات السحابة")},function(e){console.error(e);return rd.delete().then(function(){say("فشل مسح السحابة. هيتعاد المحاولة المرة الجاية")})})
-},function(e){console.error(e)})
-}).catch(function(e){console.error(e)})
+chain=chain.then(function(){return col("p").get({source:"server"})}).then(function(s){rmsg("تم مسح "+tot+" مستند من السحابة. المتبقي من الأصناف: "+s.size)});
+return chain.catch(function(e){console.error(e);return rd.delete().catch(function(){}).then(function(){rmsg("فشل المسح: "+(e.code||"")+" "+(e.message||""))})})
+},function(e){console.error(e);rmsg("تعذر تسجيل علامة التصفير: "+(e.code||"")+" "+(e.message||""))})
+},function(e){console.error(e);if(e&&e.code!=="unavailable")rmsg("تعذر قراءة علامة التصفير: "+(e.code||"")+" "+(e.message||""))})
 }
 var ov=document.createElement("div");
 ov.style.cssText="position:fixed;inset:0;z-index:99999;background:#111;color:#fff;display:none;align-items:center;justify-content:center;direction:rtl";
