@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=17,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=18,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1113,8 +1113,10 @@ function wipeCol(k){var lb=LB[k]||k;bn("جاري مسح السحابة: قراء
 function rmsg(t){try{askBox("<b>مسح السحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">"+esc(t)+"</div>",[["تمام",null]])}catch(e){alert(t)}}
 function bn(t){var e=document.getElementById("wpb");if(!t){if(e)e.remove();return}if(!e){e=document.createElement("div");e.id="wpb";e.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99998;background:#b45309;color:#fff;padding:12px;text-align:center;direction:rtl;font-size:15px";document.body.appendChild(e)}e.textContent=t}
 function cloudReset(){
-if(localStorage.getItem("cloud_v4")==="1")return Promise.resolve(true);
 var rd=meta("reset");
+if(localStorage.getItem("cloud_v4")==="1"){
+if(localStorage.getItem("flag_ok")!=="1"){try{rd.get({source:"server"}).then(function(d){if(d.exists&&((d.data()||{}).v||0)>=4){localStorage.setItem("flag_ok","1");return}return rd.set({v:4,at:Date.now()}).then(function(){localStorage.setItem("flag_ok","1")})}).catch(function(){})}catch(e){}}
+return Promise.resolve(true)}
 return rd.get({source:"server"}).then(function(d){
 if(d.exists&&((d.data()||{}).v||0)>=4){localStorage.setItem("cloud_v4","1");return true}
 bn("جاري مسح السحابة...");
