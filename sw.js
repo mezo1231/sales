@@ -1,5 +1,5 @@
 /* أوفلاين: بيحفظ الصفحة وملفات Firebase على الجهاز، وبيجيب النسخة الجديدة لما النت يرجع */
-var CACHE="sales-v12";
+var CACHE="sales-v13";
 var FILES=["./","index.html","manifest.json","icon-192.png","icon-512.png",
 "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
 "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
@@ -21,10 +21,12 @@ self.addEventListener("fetch",function(e){
     })}));return
   }
   if(u.origin!==location.origin)return;
-  e.respondWith(caches.open(CACHE).then(function(c){
-    return c.match(r,{ignoreSearch:true}).then(function(hit){
-      var net=fetch(r).then(function(x){if(x&&x.ok)c.put(r,x.clone());return x}).catch(function(){return hit||c.match("index.html")});
-      return hit||net
-    })
-  }))
+  /* الشبكة الأول (3 ثواني) عشان التحديث يوصل فوراً، وبعدها النسخة المحفوظة للأوفلاين */
+  e.respondWith(caches.open(CACHE).then(function(c){return new Promise(function(res){
+    var done=false;
+    function fromCache(){return c.match(r,{ignoreSearch:true}).then(function(h){return h||c.match("index.html")})}
+    var t=setTimeout(function(){fromCache().then(function(h){if(h&&!done){done=true;res(h)}})},3000);
+    fetch(r).then(function(x){clearTimeout(t);if(x&&x.ok)c.put(r,x.clone());if(!done){done=true;res(x)}})
+    .catch(function(){clearTimeout(t);fromCache().then(function(h){if(!done){done=true;res(h)}})})
+  })}))
 });

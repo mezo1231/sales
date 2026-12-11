@@ -89,7 +89,7 @@ select{font:inherit;width:100%;padding:12px;border:2px solid var(--line);border-
 <div id="cam"><video id="vid" playsinline muted></video><button onclick="stopScan()">إغلاق الكاميرا</button></div>
 <script>
 /* تصفير لمرة واحدة على الجهاز: بيمسح الأصناف والفواتير والمشتريات والعملاء والموردين. الإعدادات والـPIN بيفضلوا */
-(function(){try{if(localStorage.getItem("reset_v1")!=="1"){["p","i","b","c","s","drafts","draft","sq","lb","seeded","pe_b","pe_r","pe_w"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("reset_v1","1")}}catch(e){}})();
+(function(){try{if(localStorage.getItem("reset_v2")!=="1"){["p","i","b","c","s","drafts","draft","sq","lb","seeded","pe_b","pe_r","pe_w"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("reset_v2","1")}}catch(e){}})();
 var CUR="",tab="sale",sc=null,cur=null,cart=[],disc=0,showP=false;
 function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=12,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=13,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -965,8 +965,8 @@ function wipeCol(k){return col(k).get({source:"server"}).then(function(s){var ds
 function cloudReset(){
 var rd=meta("reset");
 return rd.get({source:"server"}).then(function(d){
-if(d.exists)return;
-return rd.set({v:1,at:Date.now()}).then(function(){
+if(d.exists&&((d.data()||{}).v||0)>=2)return;
+return rd.set({v:2,at:Date.now()}).then(function(){
 var chain=Promise.resolve();
 ARR.forEach(function(k){chain=chain.then(function(){return wipeCol(k)})});
 chain=chain.then(function(){return meta("sq").delete()});
