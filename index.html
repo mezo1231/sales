@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=18,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=19,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -610,7 +610,7 @@ function drawSet(){
 function resetCfg(){cfg=Object.assign({},DEFS,{n:cfg.n,p:cfg.p,a:cfg.a});sv("cfg",cfg);applyCfg();draw();say("تمت إعادة الضبط")}
 applyCfg();
 var _dh3=drawHome;
-drawHome=function(){_dh3();$("main").insertAdjacentHTML("beforeend",'<div class="mute" style="text-align:center">نسخة '+VER+" · "+P.length+" صنف</div>")};
+drawHome=function(){_dh3();$("main").insertAdjacentHTML("beforeend",'<div class="mute" style="text-align:center">نسخة '+VER+" · "+P.length+" صنف"+(localStorage.getItem("flag_ok")==="1"?" · ☁ تمام":"")+"</div>")};
 
 
 var _pn=panel;panel=function(h){_pn(h);if(h)$("pan").scrollIntoView({behavior:"smooth",block:"center"})};
@@ -875,10 +875,11 @@ save=function(show){
 };
 
 /* ===== زر الرجوع في الموبايل: يقفل النافذة المفتوحة بدل ما يقفل البرنامج ===== */
+/* بنحتفظ بحتى 3 "حراس" في سجل المتصفح، وبنجددهم مع كل لمسة، لأن كروم بيتجاهل الإضافات اللي من غير لمس */
 (function(){
-  var on=false,leaving=false;
+  var leaving=false,leftAt=0;
   function vis(id){var e=$(id);return e&&getComputedStyle(e).display!=="none"}
-  function top(){
+  function act(){
     if(vis("cam"))return function(){stopScan()};
     if(vis("mdl"))return function(){$("mdl").style.display="none";$("mdl").innerHTML=""};
     if(vis("ov"))return function(){closeInvView()};
@@ -889,15 +890,25 @@ save=function(show){
     }
     return null
   }
-  function arm(){if(on)return;on=true;try{history.replaceState({s:0},"");history.pushState({s:1},"")}catch(e){}}
-  ["pointerdown","touchstart","keydown","click"].forEach(function(ev){document.addEventListener(ev,arm,{capture:true,once:true,passive:true})});
+  function dep(){var s=history.state;return s&&s.s?s.s:0}
+  function push(){try{history.pushState({s:dep()+1},"")}catch(e){}}
+  try{history.replaceState({s:0},"");push()}catch(e){}
+  function tap(ev){
+    if(leaving){if(Date.now()-leftAt>1500){leaving=false;if(dep()<1)push()}return}
+    if(dep()<3)push()
+  }
+  ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,tap,{capture:true,passive:true})});
   window.addEventListener("popstate",function(){
-    if(!on||leaving)return;
-    var a=top();
-    if(a){a();history.pushState({s:1},"");return}
     if(leaving)return;
-    history.pushState({s:1},"");
-    askBox("<b>تخرج من البرنامج؟</b>",[["خروج",function(){leaving=true;history.go(-1);setTimeout(function(){history.back()},200);setTimeout(function(){try{window.close()}catch(e){}},700)}],["البقاء",null]])
+    var a=act();
+    if(dep()<1)push();
+    if(a){a();return}
+    askBox("<b>تخرج من البرنامج؟</b>",[["خروج",function(){
+      var d=dep();leaving=true;leftAt=Date.now();
+      if(d>0)history.go(-d);
+      setTimeout(function(){try{window.close()}catch(e){}},300);
+      setTimeout(function(){say("اضغط رجوع تاني للخروج")},900)
+    }],["البقاء",null]])
   })
 })();
 
@@ -1126,7 +1137,7 @@ chain=chain.then(function(){try{meta("sq").delete().catch(function(){})}catch(e)
 chain=chain.then(function(){bn("جاري التأكد من المسح...");var rem=0,c2=Promise.resolve();ARR.forEach(function(k){c2=c2.then(function(){return tmo(col(k).get({source:"server"}),"تأكيد "+(LB[k]||k))}).then(function(s){rem+=s.size})});return c2.then(function(){return rem})});
 return chain.then(function(rem){
 if(rem>0)throw {code:"remaining",message:rem+" مستند لسه موجود"};
-return tmo(rd.set({v:4,at:Date.now()}),"تسجيل العلامة").then(function(){localStorage.setItem("cloud_v4","1");bn("");rmsg("تم مسح "+tot+" مستند من السحابة. المتبقي: 0");return true},function(e){localStorage.setItem("cloud_v4","1");bn("");rmsg("اتمسحت البيانات بس العلامة ما اتسجلتش: "+(e.code||"")+" "+(e.message||""));return true})
+return tmo(rd.set({v:4,at:Date.now()}),"تسجيل العلامة").then(function(){localStorage.setItem("cloud_v4","1");bn("");localStorage.setItem("flag_ok","1");rmsg("تم مسح "+tot+" مستند من السحابة. المتبقي: 0");return true},function(e){localStorage.setItem("cloud_v4","1");bn("");rmsg("اتمسحت البيانات بس العلامة ما اتسجلتش: "+(e.code||"")+" "+(e.message||""));return true})
 }).catch(function(e){console.error(e);bn("");rmsg("فشل المسح: "+(e.code||"")+" "+(e.message||"")+"\nالتزامن موقوف لحد ما المسح يكتمل. البرنامج شغال على الجهاز بس.");return false})
 },function(e){console.error(e);if(e&&e.code!=="unavailable")rmsg("تعذر قراءة علامة التصفير: "+(e.code||"")+" "+(e.message||""));return false})
 }
