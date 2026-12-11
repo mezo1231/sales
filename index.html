@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=16,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=17,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1108,8 +1108,8 @@ function start(){unsubs.forEach(function(u){u()});unsubs=[];known={};
 ARR.forEach(function(k){unsubs.push(listenArr(k));pushArr(k)});OBJ.forEach(function(k){unsubs.push(listenObj(k))})}
 /* تصفير السحابة مرة واحدة: العلامة بتتسجل في السحابة نفسها عشان أي جهاز تاني ما يعيدش المسح */
 var LB={p:"الأصناف",i:"الفواتير",b:"المشتريات",c:"العملاء",s:"الموردين"};
-function tmo(p,name){return new Promise(function(res,rej){var t=setTimeout(function(){rej({code:"timeout",message:"وقف عند: "+name})},45000);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})})}
-function wipeCol(k){var lb=LB[k]||k;bn("جاري مسح السحابة: قراءة "+lb+"...");return tmo(col(k).get({source:"server"}),"قراءة "+lb).then(function(s){var ds=s.docs,p=Promise.resolve(),done=0;for(var i=0;i<ds.length;i+=400)(function(part){p=p.then(function(){bn("جاري مسح "+lb+": "+done+" من "+ds.length);var b=db.batch();part.forEach(function(x){b.delete(x.ref)});return tmo(b.commit(),"حذف "+lb).then(function(){done+=part.length})})})(ds.slice(i,i+400));return p.then(function(){return ds.length})})}
+function tmo(p,name){return new Promise(function(res,rej){var t=setTimeout(function(){rej({code:"timeout",message:"وقف عند: "+name})},120000);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})})}
+function wipeCol(k){var lb=LB[k]||k;bn("جاري مسح السحابة: قراءة "+lb+"...");return tmo(col(k).get({source:"server"}),"قراءة "+lb).then(function(s){var ds=s.docs,p=Promise.resolve(),done=0;for(var i=0;i<ds.length;i+=100)(function(part){p=p.then(function(){bn("جاري مسح "+lb+": "+done+" من "+ds.length);var b=db.batch();part.forEach(function(x){b.delete(x.ref)});return tmo(b.commit(),"حذف "+lb).then(function(){done+=part.length})})})(ds.slice(i,i+100));return p.then(function(){return ds.length})})}
 function rmsg(t){try{askBox("<b>مسح السحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">"+esc(t)+"</div>",[["تمام",null]])}catch(e){alert(t)}}
 function bn(t){var e=document.getElementById("wpb");if(!t){if(e)e.remove();return}if(!e){e=document.createElement("div");e.id="wpb";e.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99998;background:#b45309;color:#fff;padding:12px;text-align:center;direction:rtl;font-size:15px";document.body.appendChild(e)}e.textContent=t}
 function cloudReset(){
@@ -1120,7 +1120,7 @@ if(d.exists&&((d.data()||{}).v||0)>=4){localStorage.setItem("cloud_v4","1");retu
 bn("جاري مسح السحابة...");
 var tot=0,chain=Promise.resolve();
 ARR.forEach(function(k){chain=chain.then(function(){return wipeCol(k)}).then(function(n){tot+=n})});
-chain=chain.then(function(){bn("جاري مسح السحابة: الترقيم...");return tmo(meta("sq").delete(),"حذف الترقيم")});
+chain=chain.then(function(){try{meta("sq").delete().catch(function(){})}catch(e){}});
 chain=chain.then(function(){bn("جاري التأكد من المسح...");var rem=0,c2=Promise.resolve();ARR.forEach(function(k){c2=c2.then(function(){return tmo(col(k).get({source:"server"}),"تأكيد "+(LB[k]||k))}).then(function(s){rem+=s.size})});return c2.then(function(){return rem})});
 return chain.then(function(rem){
 if(rem>0)throw {code:"remaining",message:rem+" مستند لسه موجود"};
