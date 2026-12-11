@@ -266,8 +266,8 @@ function delPe(k,i){var L=k=="cust"?C:S;L.splice(i,1);sv(k=="cust"?"c":"s",L);dr
 function drawBak(){$("main").innerHTML='<div class="box"><h3>نسخة احتياطية</h3><p class="mute">بتحفظ كل بياناتك في ملف. اعملها كل أسبوع.</p><button class="main" onclick="bakNow()">تحميل نسخة احتياطية</button><br><br><div class="mute">استرجاع من ملف</div><input type="file" accept=".json" onchange="restore(this)"></div>'}
 function bakNow(){dl("backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({p:P,i:I,b:B,c:C,s:S,cfg:cfg}),"application/json")}
 function restore(el){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);P=d.p||[];I=d.i||[];B=d.b||[];C=d.c||[];S=d.s||[];cfg=Object.assign(cfg,d.cfg||{});sv("p",P);sv("i",I);sv("b",B);sv("c",C);sv("s",S);sv("cfg",cfg);say("تم الاسترجاع")}catch(e){say("الملف ده مش نسخة صحيحة")}};r.readAsText(el.files[0])}
-function drawXl(){$("main").innerHTML='<div class="box"><h3>تصدير</h3><button class="main" onclick="xp()">تصدير الأصناف</button><br><br><button class="main" onclick="xs()">تصدير فواتير البيع</button></div><div class="box"><h3>استيراد الأصناف</h3><p class="mute">ملف CSV بالترتيب: الاسم، الشراء، القطاعي، الجملة، الكمية، الباركود.</p><input type="file" accept=".csv,.txt" onchange="xi(this)"></div>'}
-function xp(){dl("products.csv",csv([["الاسم","الشراء","القطاعي","الجملة","الكمية","الباركود"]].concat(P.map(function(p){return[p.name,p.buy,p.sell,p.whole,p.qty,p.bar]}))))}
+function drawXl(){$("main").innerHTML='<div class="box"><h3>تصدير</h3><button class="main" onclick="xp()">تصدير الأصناف</button><br><br><button class="main" onclick="xs()">تصدير فواتير البيع</button></div><div class="box"><h3>استيراد الأصناف</h3><p class="mute">ملف Excel (xlsx) أو CSV بالترتيب: الاسم، الشراء، القطاعي، الجملة، الكمية، الباركود، أكواد أخرى (بينها علامة | ), مواصفات الصنف. أول صف ممكن يكون عناوين.</p><input type="file" accept=".csv,.txt" onchange="xi(this)"></div>'}
+function xp(){dl("products.csv",csv([["الاسم","الشراء","القطاعي","الجملة","الكمية","الباركود","أكواد أخرى","مواصفات الصنف"]].concat(P.map(function(p){return[p.name,p.buy,p.sell,p.whole,p.qty,p.bar,(p.b2||[]).join("|"),p.sp||""]}))))}
 function xs(){dl("sales.csv",csv([["التاريخ","النوع","الإجمالي","الربح"]].concat(I.map(function(v){return[v.date.slice(0,16).replace("T"," "),ML(v.mode),v.net,v.profit]}))))}
 function xi(el){var r=new FileReader();r.onload=function(){var n=0;r.result.split("\n").forEach(function(l,i){var c=l.split(/[,\t;]/).map(function(x){return x.trim().replace(/^"|"$/g,"")}),b=parseFloat(c[1]),s=parseFloat(c[2]);if(c.length<3||isNaN(b)||isNaN(s))return;var w=parseFloat(c[3]);P.push({id:Date.now()+i,name:c[0],buy:b,sell:s,whole:isNaN(w)?s:w,qty:parseInt(c[4])||0,bar:c[5]||""});n++});sv("p",P);say("تم استيراد "+n+" صنف")};r.readAsText(el.files[0])}
 function delBox(){return '<div class="box"><h3>مسح فواتير البيع</h3><p class="mute">بيمسح فواتير البيع والتقارير بس. سجل المشتريات ما بيتلمسش.</p>'+(confirmDel?'<p class="bad"><b>متأكد؟ هتتحمل نسخة من الفواتير الأول وبعدين تتمسح.</b></p><button class="main del" onclick="wipe()">أيوه، امسح</button> <button onclick="confirmDel=0;draw()">إلغاء</button>':'<button class="del" onclick="confirmDel=1;draw()">مسح فواتير البيع</button>')+"</div>"}
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=19,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=20,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -442,6 +442,7 @@ var SQ=ld("sq",{s:0,b:0}),lossOK=false;
 I.slice().reverse().forEach(function(x,i){if(!x.no)x.no=i+1});B.forEach(function(x,i){if(!x.no)x.no=i+1});
 SQ.s=Math.max(+SQ.s||0,I.length);SQ.b=Math.max(+SQ.b||0,B.length);sv("sq",SQ);
 function parseBars(t){var o=[];String(t).split(/[\s,;]+/).forEach(function(x){x=x.trim();if(x&&o.indexOf(x)<0)o.push(x)});return o.slice(0,200)}
+function parseOther(t){var o=[];String(t).split(/[\r\n|]+/).forEach(function(x){x=x.trim();if(x&&o.indexOf(x)<0)o.push(x)});return o.slice(0,200)}
 function editP(id){
   ep=P.find(function(x){return x.id==id});if(!ep)return;
   var g=function(l,i,v){return'<div class="mute">'+l+'</div><input id="'+i+'" type="number" inputmode="decimal" value="'+esc(v==null?"":v)+'"><br>'};
@@ -454,14 +455,14 @@ function saveP(){
 }
 function newItem(){
   var v=$("bc")?$("bc").value.trim():"",dg=/^[0-9]{6,}$/.test(v),ip=function(i,l){return'<div><div class="mute">'+l+'</div><input id="'+i+'" type="number" inputmode="decimal"></div>'};
-  $("ov").innerHTML='<div class="box"><h3>صنف جديد</h3><div class="mute">الباركودات (واحد في كل سطر)</div><textarea id="oc" rows="2">'+(dg?esc(v):"")+'</textarea><br><br><button onclick="scan(addBar)">📷 مسح باركود</button><br><br><div class="mute">الاسم</div><input id="on" value="'+(dg?"":esc(v))+'"><br><br><div class="grid">'+ip("ob","سعر الشراء")+ip("os","القطاعي")+ip("ow","الجملة")+'</div><br><button class="main" onclick="saveOv()">حفظ والرجوع</button><br><br><button onclick="closeOv()">إلغاء</button></div>';
+  $("ov").innerHTML='<div class="box"><h3>صنف جديد</h3><div class="mute">الباركود الأساسي (هو اللي بيطبع على الملصق)</div><input id="oc" value="'+(dg?esc(v):"")+'" placeholder="اختياري"><br><br><button onclick="scan(addBar)">📷 مسح باركود</button><br><br><div class="mute">أكواد أخرى (اختياري، كود في كل سطر، مش بتطبع على الملصق)</div><textarea id="oc2" rows="2"></textarea><br><br><div class="mute">الاسم</div><input id="on" value="'+(dg?"":esc(v))+'"><br><br><div class="grid">'+ip("ob","سعر الشراء")+ip("os","القطاعي")+ip("ow","الجملة")+'</div><br><div class="mute">مواصفات الصنف (اختياري، بتتحسب في البحث)</div><textarea id="osp" rows="2"></textarea><br><br><button class="main" onclick="saveOv()">حفظ والرجوع</button><br><br><button onclick="closeOv()">إلغاء</button></div>';
   $("ov").style.display="block";$("ov").scrollTop=0;setTimeout(function(){$(dg||!v?"on":"ob").focus()},60)
 }
-function addBar(x){var e=$("oc");e.value=(e.value?e.value+"\n":"")+x}
+function addBar(x){var e=$("oc");if(e)e.value=String(x).trim()}
 function saveOv(){
   var n=$("on").value.trim(),b=parseFloat($("ob").value),s=parseFloat($("os").value),w=parseFloat($("ow").value);
   if(!n||isNaN(b)||isNaN(s)){say("اكتب الاسم وسعر الشراء وسعر القطاعي");return}
-  var bs=parseBars($("oc").value),p={id:Date.now(),name:n,bar:bs[0]||"",b2:bs.slice(1),buy:b,sell:s,whole:isNaN(w)?s:w,qty:0};
+  var mc=$("oc").value.trim(),o2=$("oc2")?parseOther($("oc2").value).filter(function(c){return c!==mc}):[],sp0=$("osp")?$("osp").value.trim():"",p={id:Date.now(),name:n,bar:mc,b2:o2,buy:b,sell:s,whole:isNaN(w)?s:w,qty:0};if(sp0)p.sp=sp0;
   P.push(p);sv("p",P);closeOv();say("تم تسجيل الصنف");
   if(tab==="sale"&&$("bc"))pick(p);else draw()
 }
@@ -587,12 +588,12 @@ function lblPrint(){
 function editP(id){
   ep=P.find(function(x){return x.id==id});if(!ep)return;
   var g=function(l,i,v){return'<div class="mute">'+l+'</div><input id="'+i+'" type="number" inputmode="decimal" value="'+esc(v==null?"":v)+'"><br>'};
-  $("main").innerHTML='<div class="box"><h3>تعديل صنف</h3><div class="mute">الاسم</div><input id="en" value="'+esc(ep.name)+'"><br><div class="mute">الباركودات (واحد في كل سطر، لحد 200)</div><textarea id="ec" rows="4">'+esc([ep.bar].concat(ep.b2||[]).filter(Boolean).join("\n"))+'</textarea><br>'+g("سعر الشراء","eb",ep.buy)+g("القطاعي","es",ep.sell)+g("الجملة","ew",ep.whole)+'<div class="mute">مواصفات الصنف (بتتحسب في البحث، ممكن تكتب اسم تاني للصنف)</div><textarea id="esp" rows="2">'+esc(ep.sp||"")+'</textarea><br><br><button class="main" onclick="saveP()">حفظ</button><br><br><button onclick="labelsOpen('+ep.id+')">🖨 طباعة ملصق باركود</button><br><br><button onclick="draw()">رجوع</button></div>'
+  $("main").innerHTML='<div class="box"><h3>تعديل صنف</h3><div class="mute">الاسم</div><input id="en" value="'+esc(ep.name)+'"><br><div class="mute">الباركود الأساسي (هو اللي بيطبع على الملصق)</div><input id="ec" value="'+esc(ep.bar||"")+'"><br><div class="mute">أكواد أخرى (كود في كل سطر، لحد 200، مش بتطبع على الملصق)</div><textarea id="ec2" rows="4">'+esc((ep.b2||[]).join("\n"))+'</textarea><br>'+g("سعر الشراء","eb",ep.buy)+g("القطاعي","es",ep.sell)+g("الجملة","ew",ep.whole)+'<div class="mute">مواصفات الصنف (بتتحسب في البحث، ممكن تكتب اسم تاني للصنف)</div><textarea id="esp" rows="2">'+esc(ep.sp||"")+'</textarea><br><br><button class="main" onclick="saveP()">حفظ</button><br><br><button onclick="labelsOpen('+ep.id+')">🖨 طباعة ملصق باركود</button><br><br><button onclick="draw()">رجوع</button></div>'
 }
 function saveP(){
   var n=$("en").value.trim(),b=parseFloat($("eb").value),s=parseFloat($("es").value),w=parseFloat($("ew").value);
   if(!n||isNaN(b)||isNaN(s)){say("اكتب الاسم والشراء والقطاعي");return}
-  var bs=parseBars($("ec").value);ep.name=n;ep.bar=bs[0]||"";ep.b2=bs.slice(1);ep.buy=b;ep.sell=s;ep.whole=isNaN(w)?s:w;ep.sp=$("esp").value.trim();sv("p",P);say("تم الحفظ");draw()
+  var mc=$("ec").value.trim();ep.name=n;ep.bar=mc;ep.b2=parseOther($("ec2").value).filter(function(c){return c!==mc});ep.buy=b;ep.sell=s;ep.whole=isNaN(w)?s:w;ep.sp=$("esp").value.trim();sv("p",P);say("تم الحفظ");draw()
 }
 var ACC=["","#2563eb","#7c3aed","#db2777","#dc2626","#ea580c","#ca8a04","#0891b2","#4d7c0f","#8b5e3c","#475569","#111827"],BGS=["","#f6f1e7","#edf4ee","#eaf1f8","#f3eef7","#fbeee9","#ececec"];
 function sw(k,l,c,d){return'<div class="flex" style="flex-wrap:wrap">'+l.map(function(x){return'<button style="width:44px;height:44px;padding:0;border-radius:50%;background:'+(x||d)+';border:3px solid '+((c||"")===x?"var(--ink)":"var(--line)")+'" onclick="setOpt(\''+k+'\',\''+x+'\');drawSet()"></button>'}).join("")+"</div>"}
@@ -919,11 +920,11 @@ function warnDup(bs,self,go){
   askBox("<b>⚠ تنبيه: الباركود ده متسجل قبل كده في صنف تاني</b>"+d.slice(0,6).map(function(o){return'<div class="mute">'+esc(o.c)+" ← "+esc(o.p.name)+"</div>"}).join(""),[["حفظ برضه",go],["رجوع للتعديل",null]])
 }
 var _svOv=saveOv;
-saveOv=function(){var e=$("oc");if(!e)return _svOv();warnDup(parseBars(e.value),null,_svOv)};
+saveOv=function(){var e=$("oc");if(!e)return _svOv();warnDup([e.value.trim()].concat($("oc2")?parseOther($("oc2").value):[]).filter(Boolean),null,_svOv)};
 var _svEd=saveP;
 saveP=function(){
   var e=$("ec");if(!e||!ep)return _svEd();
-  var old=[ep.bar].concat(ep.b2||[]).filter(Boolean),nw=parseBars(e.value).filter(function(c){return old.indexOf(c)<0});
+  var old=[ep.bar].concat(ep.b2||[]).filter(Boolean),nw=[e.value.trim()].concat($("ec2")?parseOther($("ec2").value):[]).filter(function(c){return c&&old.indexOf(c)<0});
   warnDup(nw,ep,_svEd)
 };
 var _abDup=addBar;
@@ -998,9 +999,9 @@ xi=function(el){
     var n=0,dp=0;
     rows.forEach(function(c,i){
       var b=nm(c[1]),s=nm(c[2]);if(isNaN(b)||isNaN(s))return;
-      var w=nm(c[3]),bar=String(c[5]||"").trim();
+      var w=nm(c[3]),bar=String(c[5]||"").trim(),o2=parseOther(c[6]).filter(function(x){return x!==bar}),sp=String(c[7]||"").trim();
       if(bar&&P.some(function(x){return codeHit(x,bar)}))dp++;
-      P.push({id:Date.now()+i,name:String(c[0]||"").trim(),buy:b,sell:s,whole:isNaN(w)?s:w,qty:parseInt(arN(c[4]))||0,bar:bar});n++});
+      var np={id:Date.now()+i,name:String(c[0]||"").trim(),buy:b,sell:s,whole:isNaN(w)?s:w,qty:parseInt(arN(c[4]))||0,bar:bar,b2:o2};if(sp)np.sp=sp;P.push(np);n++});
     sv("p",P);say("تم استيراد "+n+" صنف"+(dp?" ("+dp+" باركود مكرر)":""));el.value="";try{draw()}catch(e){}
   }).catch(function(){say("الملف مش مقروء. استخدم xlsx أو csv")})
 };

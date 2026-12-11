@@ -1,5 +1,5 @@
 /* أوفلاين: بيحفظ الصفحة وملفات Firebase على الجهاز، وبيجيب النسخة الجديدة لما النت يرجع */
-var CACHE="sales-v19";
+var CACHE="sales-v20";
 var FILES=["./","index.html","manifest.json","icon-192.png","icon-512.png",
 "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
 "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
