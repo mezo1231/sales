@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=24,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=25,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1149,7 +1149,7 @@ function shr(o){var r={};SHARED.forEach(function(x){if(o&&x in o)r[x]=o[x]});ret
 function pushObj(k,v){meta(k).set(JSON.parse(cj(k==="cfg"?shr(v):v))).catch(function(e){console.error(e);cloudFail(e)})}
 var tm;function redraw(){clearTimeout(tm);tm=setTimeout(function(){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(!window.cart||!window.cart.length)draw()}catch(e){}},300)}
 function apply(k,v){base(k,v);window[G[k]]=v;if(k==="cfg"&&window.applyCfg)try{applyCfg()}catch(e){}redraw()}
-function listenArr(k){var st={first:true,dec:null,snap:null};return col(k).onSnapshot({includeMetadataChanges:true},function(s){if(!(st.first&&s.metadata.fromCache))st.snap=s;procArr(k,s,st)},function(e){console.error(e);cloudFail(e)})}
+function listenArr(k){var st={first:true,dec:null,snap:null};return col(k).onSnapshot({includeMetadataChanges:true},function(s){(window.cloudDg=window.cloudDg||{})[k]={n:s.size,fc:s.metadata.fromCache};if(!(st.first&&s.metadata.fromCache))st.snap=s;procArr(k,s,st)},function(e){console.error(e);cloudFail(e)})}
 function procArr(k,s,st){
 var fc=s.metadata.fromCache;if(st.first&&fc)return;if(asking[k])return;
 var chg;if(st.first)chg=s.docs.map(function(d){return{type:"added",doc:d}});else{chg=s.docChanges();if(!chg.length){if(!fc&&window.cloudErr){window.cloudErr=null;redraw()}return}}
@@ -1188,6 +1188,34 @@ function wipeCol(k){var lb=LB[k]||k;bn("جاري مسح السحابة: قراء
 function rmsg(t){try{askBox("<b>مسح السحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">"+esc(t)+"</div>",[["تمام",null]])}catch(e){alert(t)}}
 function bn(t){var e=document.getElementById("wpb");if(!t){if(e)e.remove();return}if(!e){e=document.createElement("div");e.id="wpb";e.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99998;background:#b45309;color:#fff;padding:12px;text-align:center;direction:rtl;font-size:15px";document.body.appendChild(e)}e.textContent=t}
 function cloudReset(){try{localStorage.setItem("cloud_v4","1");localStorage.setItem("flag_ok","1")}catch(e){}return Promise.resolve(true)}
+
+/* ===== نسخة 25: تشخيص + رفع إجباري للأصناف ===== */
+function dgLine(){var d=window.cloudDg||{},o=d.p;
+return "تشخيص الأصناف: على الجهاز "+window.ld("p",[]).length+" · في السحابة "+(o?o.n+(o.fc?" (من كاش الجهاز، لسه ما اتأكدتش)":" (مؤكد من السحابة)"):"لسه ما وصلتش لقطة")+" · مزامنة "+(synced.p?"أيوه":"لأ")+" · سؤال "+(asking.p?"أيوه":"لأ")}
+window.cloudForce=function(){
+if(!uid){say("سجّل دخول الأول");return}
+var arr=window.ld("p",[]).filter(Boolean),n=arr.length;
+if(!n){say("مفيش أصناف على الجهاز");return}
+askBox("<b>رفع كل الأصناف للسحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">هيترفع "+n+" صنف من الجهاز ده للسحابة (بيكتب فوق اللي بنفس الرقم ومش بيمسح حاجة).\nلازم النت يكون شغال، وسيب التطبيق مفتوح لحد ما تظهر رسالة النتيجة.\nالعملية بتستهلك "+n+" كتابة من الحصة اليومية.</div>",
+[["أيوه، ارفع",function(){doForce(arr)}],["إلغاء",null]])};
+function doForce(arr){
+var now=Date.now(),map={};
+arr.forEach(function(r){if(!r.ut)r.ut=now});
+try{base("p",arr)}catch(e){}
+window.P=arr;
+var ops=arr.map(function(r){var j=cj(r);map[rid(r)]=j;return{ref:col("p").doc(rid(r)),data:JSON.parse(j)}});
+var done=0,chain=Promise.resolve();
+for(var i=0;i<ops.length;i+=200)(function(part){chain=chain.then(function(){bn("جاري رفع الأصناف: "+done+" من "+ops.length);var b=db.batch();part.forEach(function(o){b.set(o.ref,o.data)});return tmo(b.commit(),"رفع الأصناف").then(function(){done+=part.length})})})(ops.slice(i,i+200));
+chain.then(function(){
+known.p=map;synced.p=true;asking.p=false;window.cloudAsk=false;window.cloudErr=null;bn("");redraw();
+rmsg("تم رفع "+done+" صنف للسحابة وجاءت تأكيدات السيرفر.\nافتح Firebase ← Firestore ← users ← حسابك ← p وتأكد إنها ظهرت.")
+}).catch(function(e){
+bn("");console.error(e);
+var c=e&&e.code,m=c==="resource-exhausted"?"الحصة اليومية خلصت. اتـرفع "+done+" بس من "+ops.length+". جرّب تاني بعد 10 صباحاً بتوقيت القاهرة.":("حصل خطأ: "+(c||"")+" "+((e&&e.message)||"")+"\nاتـرفع "+done+" من "+ops.length+".");
+rmsg("فشل الرفع.\n"+m)})}
+var _dh4=window.drawHome;
+window.drawHome=function(){_dh4();var m=$("main");if(!m)return;
+m.insertAdjacentHTML("beforeend",'<div class="mute" style="text-align:center;font-size:13px;margin-top:6px">'+dgLine()+'</div><div style="text-align:center;margin:10px 0"><button onclick="cloudForce()" style="padding:12px 18px;font-size:16px;border-radius:12px;border:0;background:#0e7490;color:#fff">☁ رفع كل الأصناف للسحابة (إجباري)</button></div>')};
 function cloudResetOld(){
 var rd=meta("reset");
 if(localStorage.getItem("cloud_v4")==="1"){
