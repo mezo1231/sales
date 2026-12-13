@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=25,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=26,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1213,9 +1213,21 @@ rmsg("تم رفع "+done+" صنف للسحابة وجاءت تأكيدات ال�
 bn("");console.error(e);
 var c=e&&e.code,m=c==="resource-exhausted"?"الحصة اليومية خلصت. اتـرفع "+done+" بس من "+ops.length+". جرّب تاني بعد 10 صباحاً بتوقيت القاهرة.":("حصل خطأ: "+(c||"")+" "+((e&&e.message)||"")+"\nاتـرفع "+done+" من "+ops.length+".");
 rmsg("فشل الرفع.\n"+m)})}
+
+window.cloudPing=function(){
+if(!uid){say("سجّل دخول الأول");return}
+var t0=Date.now();bn("اختبار كتابة مستند واحد...");
+var to=new Promise(function(res,rej){setTimeout(function(){rej({code:"timeout"})},25000)});
+Promise.race([meta("ping").set({t:t0}),to]).then(function(){bn("");rmsg("نجح الاختبار: السيرفر استلم الكتابة في "+((Date.now()-t0)/1000).toFixed(1)+" ثانية.\nيبقى الكتابة سليمة، وممكن ترفع الأصناف بزر الرفع.")}).catch(function(e){bn("");rmsg("فشل الاختبار بعد 25 ثانية: "+((e&&e.code)||"")+" "+((e&&e.message)||"")+"\nيعني فيه طابور كتابات معلّق على الجهاز. جرّب زر إعادة ضبط اتصال السحابة.")})};
+window.cloudRepair=function(){
+if(!uid){say("سجّل دخول الأول");return}
+askBox("<b>إعادة ضبط اتصال السحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">بيمسح كاش Firestore والكتابات المعلّقة على الجهاز بس، وبعدها بيعيد تحميل البرنامج.\nأصنافك وفواتيرك وكل بياناتك المحلية مش هتتأثر.\nبعد التحميل ممكن يظهر سؤال \"اختلاف كبير\": اختار \"الجهاز ده هو الصح (ارفعها للسحابة)\".</div>",
+[["أيوه، أعد الضبط",function(){
+bn("جاري إعادة الضبط...");unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];
+db.terminate().then(function(){return db.clearPersistence()}).then(function(){bn("تم. جاري إعادة التحميل...");setTimeout(function(){location.reload()},800)}).catch(function(e){bn("");rmsg("فشلت إعادة الضبط: "+((e&&e.code)||"")+" "+((e&&e.message)||"")+"\nلو ظهر الخطأ ده قولي نصه بالظبط.")})}],["إلغاء",null]])};
 var _dh4=window.drawHome;
 window.drawHome=function(){_dh4();var m=$("main");if(!m)return;
-m.insertAdjacentHTML("beforeend",'<div class="mute" style="text-align:center;font-size:13px;margin-top:6px">'+dgLine()+'</div><div style="text-align:center;margin:10px 0"><button onclick="cloudForce()" style="padding:12px 18px;font-size:16px;border-radius:12px;border:0;background:#0e7490;color:#fff">☁ رفع كل الأصناف للسحابة (إجباري)</button></div>')};
+m.insertAdjacentHTML("beforeend",'<div class="mute" style="text-align:center;font-size:13px;margin-top:6px">'+dgLine()+'</div><div style="text-align:center;margin:10px 0"><button onclick="cloudForce()" style="padding:12px 18px;font-size:16px;border-radius:12px;border:0;background:#0e7490;color:#fff">☁ رفع كل الأصناف للسحابة (إجباري)</button></div><div style="text-align:center;margin:6px 0 14px"><button onclick="cloudPing()" style="padding:10px 14px;font-size:14px;border-radius:10px;border:0;background:#475569;color:#fff;margin:3px">اختبار كتابة</button><button onclick="cloudRepair()" style="padding:10px 14px;font-size:14px;border-radius:10px;border:0;background:#b45309;color:#fff;margin:3px">إعادة ضبط اتصال السحابة</button></div>')};
 function cloudResetOld(){
 var rd=meta("reset");
 if(localStorage.getItem("cloud_v4")==="1"){
