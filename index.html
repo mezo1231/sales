@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=22,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=23,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1126,10 +1126,15 @@ function stamp(k,v){var m=sigs[k];if(!m){m=sigs[k]={};(window.ld(k,[])||[]).forE
 var n={};v.forEach(function(x){if(!x)return;var id=rid(x),q=sg(x);n[id]=q;if(m[id]!==q)x.ut=Date.now()});sigs[k]=n}
 function cloudFail(e){var c=e&&e.code;if(c==="unavailable"||c==="cancelled")return;var m=c==="resource-exhausted"?"الحصة اليومية خلصت":"خطأ "+(c||"");if(window.cloudErr!==m){window.cloudErr=m;try{say("السحابة: "+m+(c==="resource-exhausted"?". التزامن واقف لحد ما تتجدد، وشغلك على الجهاز سليم.":""))}catch(x){}redraw()}}
 function showAsk(h,bs){var t=function(){var m=document.getElementById("mdl");if(m&&m.style.display==="flex"){setTimeout(t,2000);return}askBox(h,bs)};t()}
-function massAsk(k,lost){asking[k]=true;var lb=LB[k]||k,n=lost.length;
-showAsk("<b>فيه اختلاف كبير بين الجهاز ده والسحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">"+n+" من "+lb+" موجودين على الجهاز ده ومش موجودين في السحابة.\nغالبًا السحابة اتمسحت، أو الجهاز ده فيه بيانات قديمة.\n\nأنهي نسخة هي الصح؟ لو مش متأكد اختار \"سيبها دلوقتي\" واعمل نسخة احتياطية الأول.</div>",
-[["الجهاز ده هو الصح (ارفعها للسحابة)",function(){var kn=known[k]||(known[k]={});lost.forEach(function(id){delete kn[id]});asking[k]=false;synced[k]=true;pushArr(k)}],
-["السحابة هي الصح (امسحها من الجهاز ده)",function(){var set={},kn=known[k]||(known[k]={});lost.forEach(function(id){set[id]=1;delete kn[id];if(sigs[k])delete sigs[k][id]});var a=(window.ld(k,[])||[]).filter(function(x){return x&&!(rid(x) in set)});asking[k]=false;synced[k]=true;apply(k,a);pushArr(k)},"del"],
+function massAsk(k,st,lost,onlyCloud){asking[k]=true;var lb=LB[k]||k,n=lost.length;
+var go=function(d){return function(){asking[k]=false;st.dec=d;procArr(k,st.snap,st)}};
+var txt=st.first?(n+" من "+lb+" موجودين على الجهاز ده ومش موجودين في السحابة"+(onlyCloud?"، والسحابة فيها "+onlyCloud+" مش موجودين عند الجهاز ده":"")+".\nغالبًا السحابة اتمسحت أو فيها بيانات قديمة، أو الجهاز ده هو القديم."):(n+" من "+lb+" اتشالوا من السحابة (غالبًا من جهاز تاني) وهما لسه على الجهاز ده.");
+showAsk("<b>فيه اختلاف كبير بين الجهاز ده والسحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">"+txt+"\n\nما اتغيّرش ولا اتدمج أي حاجة لحد ما تختار. لو مش متأكد اختار \"سيبها دلوقتي\" واعمل نسخة احتياطية الأول.</div>",
+[["الجهاز ده هو الصح"+(st.first&&onlyCloud?" (يمسح الزيادة من السحابة)":" (ارفعها للسحابة)"),function(){
+  if(!(st.first&&onlyCloud)){go("device")();return}
+  showAsk("<b>تأكيد المسح من السحابة</b><div class=\"mute\" style=\"white-space:pre-wrap\">هيتمسح "+onlyCloud+" من "+lb+" من السحابة نهائي، وهيتبقى فيها اللي على الجهاز ده بس ("+(window.ld(k,[]).length)+").\nمتأكد إن الجهاز ده هو الصح؟</div>",
+  [["أيوه، امسح وارفع",go("device"),"del"],["رجوع",function(){asking[k]=false;massAsk(k,st,lost,onlyCloud)}]])}],
+["السحابة هي الصح (امسح اللي مش فيها من الجهاز ده)",go("cloud"),"del"],
 ["سيبها دلوقتي",null]])}
 function root(){return db.collection("users").doc(uid)}
 function col(k){return root().collection(k)}
@@ -1144,24 +1149,26 @@ function shr(o){var r={};SHARED.forEach(function(x){if(o&&x in o)r[x]=o[x]});ret
 function pushObj(k,v){meta(k).set(JSON.parse(cj(k==="cfg"?shr(v):v))).catch(function(e){console.error(e);cloudFail(e)})}
 var tm;function redraw(){clearTimeout(tm);tm=setTimeout(function(){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(!window.cart||!window.cart.length)draw()}catch(e){}},300)}
 function apply(k,v){base(k,v);window[G[k]]=v;if(k==="cfg"&&window.applyCfg)try{applyCfg()}catch(e){}redraw()}
-function listenArr(k){var first=true;return col(k).onSnapshot(function(s){
-var fc=s.metadata.fromCache;if(first&&fc)return;
-var arr=window.ld(k,[]),idx={},kn=known[k]||(known[k]={}),ch=false,keep=false,rm=[];
+function listenArr(k){var st={first:true,dec:null,snap:null};return col(k).onSnapshot(function(s){st.snap=s;procArr(k,s,st)},function(e){console.error(e);cloudFail(e)})}
+function procArr(k,s,st){
+var fc=s.metadata.fromCache;if(st.first&&fc)return;if(asking[k])return;
+var arr=window.ld(k,[]),idx={},kn=known[k]||(known[k]={}),ch=false,keep=false,lost=[],onlyCloud=0,chg=s.docChanges();
 arr.forEach(function(r,i){if(r)idx[rid(r)]=i});
-s.docChanges().forEach(function(c){var id=c.doc.id,d=c.doc.data();
-if(c.type==="removed"){if(id in idx)rm.push(id);else delete kn[id];return}
+if(st.first){var rem={};s.docs.forEach(function(x){rem[x.id]=1;if(!(x.id in idx))onlyCloud++});arr.forEach(function(r){if(r&&!(rid(r) in rem))lost.push(rid(r))})}
+else chg.forEach(function(c){if(c.type==="removed"&&c.doc.id in idx)lost.push(c.doc.id)});
+if(!st.dec&&lost.length>=50&&lost.length>=0.3*arr.length){massAsk(k,st,lost,onlyCloud);return}
+chg.forEach(function(c){var id=c.doc.id,d=c.doc.data();
+if(c.type==="removed"){if(id in idx&&arr[idx[id]]&&st.dec!=="device"){arr[idx[id]]=null;ch=true;if(sigs[k])delete sigs[k][id]}delete kn[id];return}
 var j=cj(d);if(kn[id]===j)return;
-if(id in idx){var l=arr[idx[id]];if(cj(l)===j){kn[id]=j;return}
+if(id in idx&&arr[idx[id]]){var l=arr[idx[id]];if(cj(l)===j){kn[id]=j;return}
 if((l.ut||0)>(d.ut||0)){kn[id]=j;keep=true;return}
-arr[idx[id]]=d}else arr.push(d);
+arr[idx[id]]=d}
+else{if(st.dec==="device"&&st.first){kn[id]=j;return}arr.push(d)}
 kn[id]=j;if(sigs[k])sigs[k][id]=sg(d);ch=true});
-var lost=[];
-if(first){first=false;var rem={};s.docs.forEach(function(x){rem[x.id]=1});arr.forEach(function(r){if(r&&!(rid(r) in rem))lost.push(rid(r))})}else lost=rm.slice();
-var big=lost.length>=50&&lost.length>=0.3*arr.length;
-if(!big)rm.forEach(function(id){arr[idx[id]]=null;delete kn[id];if(sigs[k])delete sigs[k][id];ch=true});
+if(st.dec==="cloud")lost.forEach(function(id){if(id in idx&&arr[idx[id]]){arr[idx[id]]=null;ch=true;delete kn[id];if(sigs[k])delete sigs[k][id]}});
 if(ch){arr=arr.filter(Boolean);if(k==="i")arr.sort(function(a,b){return b.id-a.id});apply(k,arr)}
 if(!fc&&window.cloudErr){window.cloudErr=null;redraw()}
-if(big){if(!asking[k])massAsk(k,lost)}else{var was=synced[k];synced[k]=true;if(!was||keep)pushArr(k)}},function(e){console.error(e);cloudFail(e)})}
+var was=synced[k];synced[k]=true;st.first=false;if(!was||keep||st.dec)pushArr(k)}
 function listenObj(k){return meta(k).onSnapshot(function(d){
 if(!d.exists){pushObj(k,window.ld(k,{}));return}
 if(d.metadata.hasPendingWrites)return;
