@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=26,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=27,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1225,9 +1225,35 @@ askBox("<b>إعادة ضبط اتصال السحابة</b><div class=\"mute\" st
 [["أيوه، أعد الضبط",function(){
 bn("جاري إعادة الضبط...");unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];
 db.terminate().then(function(){return db.clearPersistence()}).then(function(){bn("تم. جاري إعادة التحميل...");setTimeout(function(){location.reload()},800)}).catch(function(e){bn("");rmsg("فشلت إعادة الضبط: "+((e&&e.code)||"")+" "+((e&&e.message)||"")+"\nلو ظهر الخطأ ده قولي نصه بالظبط.")})}],["إلغاء",null]])};
+
+function splitDup(arr){
+var a=arr.filter(function(r){return r&&typeof r.id==="number"&&isFinite(r.id)}).sort(function(x,y){return x.id-y.id});
+if(a.length<2)return null;
+var bi=1,bg=-1;
+for(var i=1;i<a.length;i++){var g=a[i].id-a[i-1].id;if(g>bg){bg=g;bi=i}}
+return{lo:a.slice(0,bi),hi:a.slice(bi),gap:bg}}
+window.cloudDedup=function(){
+if(!uid){say("سجّل دخول الأول");return}
+var arr=window.ld("p",[]).filter(Boolean),s=splitDup(arr);
+if(!s){say("مفيش أصناف كفاية");return}
+function near(n,t){return Math.abs(n-t)<=60}
+function dt(g){return new Date(g[0].id).toLocaleString("ar-EG")+" ← "+new Date(g[g.length-1].id).toLocaleString("ar-EG")}
+function smp(g){return g.slice(0,3).map(function(r){return String(r.name)}).join(" ، ")}
+var oldG=null,newG=null;
+if(near(s.lo.length,4275)&&near(s.hi.length,4382)){oldG=s.lo;newG=s.hi}
+else if(near(s.hi.length,4275)&&near(s.lo.length,4382)){oldG=s.hi;newG=s.lo}
+if(!oldG){rmsg("الأعداد مش مطابقة للمتوقع (4,275 قديمة و4,382 جديدة)، فما اتمسحش حاجة.\nالمجموعة الأولى: "+s.lo.length+" صنف ("+dt(s.lo)+")\nالتانية: "+s.hi.length+" صنف ("+dt(s.hi)+")\nابعتلي الأرقام دي.");return}
+askBox("<b>تنظيف الأصناف المكررة</b><div class=\"mute\" style=\"white-space:pre-wrap\">لقيت مجموعتين:\n• القديمة: "+oldG.length+" صنف ("+dt(oldG)+")\n  مثال: "+smp(oldG)+"\n• الجديدة: "+newG.length+" صنف ("+dt(newG)+")\n  مثال: "+smp(newG)+"\n\nهتتمسح القديمة بس من الجهاز والسحابة، والجديدة تفضل زي ما هي.\nهيتحمّل ملف نسخة احتياطية الأول.\nلازم الكمبيوتر القديم يكون مقفول.</div>",
+[["أيوه، امسح القديمة ("+oldG.length+")",function(){doDedup(oldG)}],["إلغاء",null]])};
+function doDedup(oldG){
+try{dl("backup-before-clean-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({p:window.ld("p",[]),i:window.ld("i",[]),b:window.ld("b",[]),c:window.ld("c",[]),s:window.ld("s",[]),cfg:window.ld("cfg",{})}),"application/json")}catch(e){}
+var ids=oldG.map(function(r){return rid(r)}),done=0,gone={},chain=Promise.resolve();
+function finishLocal(){var keep=window.ld("p",[]).filter(function(r){return r&&!gone[rid(r)]});base("p",keep);window.P=keep;Object.keys(gone).forEach(function(id){if(known.p)delete known.p[id]});redraw()}
+for(var i=0;i<ids.length;i+=200)(function(part){chain=chain.then(function(){bn("جاري مسح المكررات: "+done+" من "+ids.length);var b=db.batch();part.forEach(function(id){b.delete(col("p").doc(id))});return tmo(b.commit(),"مسح المكررات").then(function(){part.forEach(function(id){gone[id]=1});done+=part.length})})})(ids.slice(i,i+200));
+chain.then(function(){finishLocal();bn("");rmsg("تم مسح "+done+" صنف مكرر من الجهاز والسحابة.\nالمتبقي "+window.ld("p",[]).length+" صنف.\nبعدين افتح الكمبيوتر القديم واختار \"السحابة هي الصح\" لو ظهر سؤال.")}).catch(function(e){finishLocal();bn("");console.error(e);rmsg("وقف المسح عند "+done+" من "+ids.length+": "+((e&&e.code)||"")+" "+((e&&e.message)||"")+"\nاللي اتمسح اتشال من الجهاز كمان. جرّب تاني بعد تجديد الحصة (10 صباحاً).")})}
 var _dh4=window.drawHome;
 window.drawHome=function(){_dh4();var m=$("main");if(!m)return;
-m.insertAdjacentHTML("beforeend",'<div class="mute" style="text-align:center;font-size:13px;margin-top:6px">'+dgLine()+'</div><div style="text-align:center;margin:10px 0"><button onclick="cloudForce()" style="padding:12px 18px;font-size:16px;border-radius:12px;border:0;background:#0e7490;color:#fff">☁ رفع كل الأصناف للسحابة (إجباري)</button></div><div style="text-align:center;margin:6px 0 14px"><button onclick="cloudPing()" style="padding:10px 14px;font-size:14px;border-radius:10px;border:0;background:#475569;color:#fff;margin:3px">اختبار كتابة</button><button onclick="cloudRepair()" style="padding:10px 14px;font-size:14px;border-radius:10px;border:0;background:#b45309;color:#fff;margin:3px">إعادة ضبط اتصال السحابة</button></div>')};
+m.insertAdjacentHTML("beforeend",'<div class="mute" style="text-align:center;font-size:13px;margin-top:6px">'+dgLine()+'</div><div style="text-align:center;margin:10px 0"><button onclick="cloudForce()" style="padding:12px 18px;font-size:16px;border-radius:12px;border:0;background:#0e7490;color:#fff">☁ رفع كل الأصناف للسحابة (إجباري)</button></div><div style="text-align:center;margin:6px 0 14px"><button onclick="cloudPing()" style="padding:10px 14px;font-size:14px;border-radius:10px;border:0;background:#475569;color:#fff;margin:3px">اختبار كتابة</button><button onclick="cloudRepair()" style="padding:10px 14px;font-size:14px;border-radius:10px;border:0;background:#b45309;color:#fff;margin:3px">إعادة ضبط اتصال السحابة</button></div><div style="text-align:center;margin:0 0 14px"><button onclick="cloudDedup()" style="padding:12px 18px;font-size:15px;border-radius:12px;border:0;background:#15803d;color:#fff">🧹 تنظيف الأصناف المكررة</button></div>')};
 function cloudResetOld(){
 var rd=meta("reset");
 if(localStorage.getItem("cloud_v4")==="1"){
