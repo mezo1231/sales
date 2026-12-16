@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=29,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=31,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1298,7 +1298,7 @@ auth.onAuthStateChanged(function(u){if(!u){uid=null;unsubs.forEach(function(x){x
 (function(){
 var css=document.createElement("style");
 css.textContent='header{display:none}body{padding-top:8px}body.sale #nav{display:none}.hm{flex:none;min-width:64px}#md button{flex:1;font-weight:700;padding:8px}'+
-'body.lock .sc button[onclick="act(1)"],body.lock .sc button[onclick="act(2)"],body.lock .sc button[onclick="act(3)"],body.lock .sc button[onclick="act(12)"]{display:none}';
+'';
 document.head.appendChild(css);
 var HM='<button class="hm" onclick="go(\'home\')" aria-label="الرئيسية">🏠</button>';
 
@@ -1306,11 +1306,21 @@ var HM='<button class="hm" onclick="go(\'home\')" aria-label="الرئيسية">
 var open=false;
 function locked(){return !!ld("ck_mgr",null)&&!open}
 function hs(s){var h=5381;for(var i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return String(h)}
-function mark(){document.body.classList.toggle("lock",locked());document.body.classList.toggle("sale",tab==="sale")}
+function mark(){[1,2,3,12].forEach(function(n){var b=document.querySelector('.sc button[onclick="act('+n+')"]');if(b)b.style.display=can({1:"price",2:"move",3:"inv",12:"new"}[n])?"":"none"});var y=document.querySelector('button[onclick="eye()"]');if(y)y.style.display=can("profit")?"":"none";document.body.classList.toggle("sale",tab==="sale")}
 function no(){say("دي للمدير بس")}
-function guard(name,test){var o=window[name];if(!o)return;window[name]=function(){if(locked()&&(!test||test.apply(null,arguments))){no();return}return o.apply(this,arguments)}}
-["openInv","invEye","editP","labelsOpen","priceEditor","newItem","delPe","eye"].forEach(function(n){guard(n)});
-guard("act",function(n){return [1,2,3,12].indexOf(n)>-1});
+var PL=[["cust","العملاء"],["supp","الموردين"],["buy","المشتريات"],["inv","الفواتير (عرض وتعديل)"],["prod","الأصناف (تعديل وملصقات)"],["price","F1 استعلام وتعديل الأسعار"],["move","F2 حركة الصنف"],["new","F12 صنف جديد"],["cost","زرار س (سعر الشراء)"],["profit","إظهار الربح"],["delpe","مسح عميل أو مورد"],["bak","النسخ الاحتياطي"],["xl","إكسل"]];
+function can(k){return !locked()||!!ld("ck_perm",{cust:1,cost:1})[k]}
+function guard(name,key){var o=window[name];if(!o)return;window[name]=function(){var k=typeof key==="function"?key.apply(null,arguments):key;if(k&&!can(k)){no();return}return o.apply(this,arguments)}}
+var G={openInv:"inv",editInv:"inv",invEye:"profit",eye:"profit",editP:"prod",labelsOpen:"prod",priceEditor:"price",newItem:"new",delPe:"delpe",wipe:"admin"};
+Object.keys(G).forEach(function(n){guard(n,G[n])});
+guard("act",function(n){return {1:"price",2:"move",3:"inv",12:"new"}[n]});
+window.permOpen=function(){
+  if(locked())return;var c=ld("ck_perm",{cust:1,cost:1});
+  $("ov").innerHTML='<div class="box"><h3>صلاحيات الكاشير (الجهاز ده)</h3><p class="mute">البيع مسموح دايمًا. علّم على اللي تسمح بيه.</p>'+PL.map(function(x){return'<label class="row"><span>'+x[1]+'</span><input type="checkbox" style="width:24px;height:24px" '+(c[x[0]]?"checked ":"")+'onchange="permSet(\''+x[0]+'\',this.checked)"></label>'}).join("")+'</div>'+
+  '<div class="box"><h3>باسورد المدير</h3><p class="mute">'+(ld("ck_mgr",null)?"فيه باسورد محفوظ. سيبه فاضي ودوس حفظ علشان تلغيه.":"من غير باسورد الصلاحيات مش هتشتغل.")+'</p><input id="mgn" type="password" autocomplete="new-password"><br><br><button onclick="mgrSet();permOpen()">حفظ الباسورد</button></div><button class="main" onclick="closeOv();draw()">تم</button>';
+  $("ov").style.display="block"
+};
+window.permSet=function(k,v){var c=ld("ck_perm",{cust:1,cost:1});c[k]=v?1:0;sv("ck_perm",c)};
 window.mgrAsk=function(){
   $("mdl").innerHTML='<div class="mb"><b>باسورد المدير</b><input id="mgp" type="password"><button class="main" onclick="mgrIn()">دخول</button><button onclick="mgrNo()">إلغاء</button></div>';
   $("mdl").style.display="flex";$("mgp").focus();
@@ -1324,7 +1334,7 @@ window.mgrSet=function(){var v=$("mgn").value;if(v&&v.length<4){say("4 حروف 
 
 var _d=draw;
 draw=function(){
-  if(locked()){showP=false;if(["home","sale","cust"].indexOf(tab)<0)tab="home"}
+  if(locked()){showP=false;if(tab!=="home"&&tab!=="sale"&&(tab==="set"||!can(tab)))tab="home";if(mode==="b"&&!can("cost"))setMode("r")}
   _d();mark()
 };
 navBtn=function(){return HM};
@@ -1334,15 +1344,16 @@ var _h=window.drawHome;
 drawHome=function(){
   _h();var m=$("main");
   m.querySelectorAll('button[onclick^="cloud"]').forEach(function(b){var p=b.parentNode;b.remove();if(!p.children.length)p.remove()});
-  if(locked())m.querySelectorAll(".tile").forEach(function(t){if(!/'(sale|cust)'/.test(t.getAttribute("onclick")))t.remove()});
+  if(locked())m.querySelectorAll(".tile").forEach(function(t){var k=(t.getAttribute("onclick").match(/'(\w+)'/)||[])[1];if(k!=="sale"&&(k==="set"||!can(k)))t.remove()});
+  if(!locked())m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="permOpen()">👤 صلاحيات الكاشير</button></div>');
   if(ld("ck_mgr",null))m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="'+(open?'mgrLock()">🔒 قفل (وضع الكاشير)':'mgrAsk()">🔑 دخول المدير')+'</button></div>')
 };
 
 /* ---- أزرار السعر: 1 و3 و س ---- */
 drawModes=function(){
   if(!mode)mode=pin||"r";
-  var e=$("md");if(!e)return;
-  e.innerHTML=HM+[["r","1"],["w","3"],["b","س"]].map(function(x){return'<button class="'+(mode===x[0]?"on":"")+'" onclick="setMode(\''+x[0]+'\')" aria-label="'+esc(ML(x[0]))+'">'+x[1]+"</button>"}).join("")
+  var e=$("md");if(!e)return;if(mode==="b"&&!can("cost"))mode="r";
+  e.innerHTML=HM+[["r","1"],["w","3"],["b","س"]].filter(function(x){return x[0]!=="b"||can("cost")}).map(function(x){return'<button class="'+(mode===x[0]?"on":"")+'" onclick="setMode(\''+x[0]+'\')" aria-label="'+esc(ML(x[0]))+'">'+x[1]+"</button>"}).join("")
 };
 
 /* ---- باركودين فوق بعض على الاستيكر ---- */
@@ -1363,7 +1374,6 @@ drawSet=function(){
   _s();var bar=$("setsave").parentNode;
   bar.insertAdjacentHTML("beforebegin",
   '<div class="box"><h3>الاستيكر</h3>'+opt("كام باركود فوق بعض",sel2("lst",[["1","1"],["2","2"]],cfg.lst))+'</div>'+
-  '<div class="box"><h3>الكاشير (الجهاز ده بس)</h3><p class="mute">لما تحط باسورد، البرنامج بيفتح للكاشير: بيع وعملاء بس. سيبه فاضي ودوس حفظ علشان تلغيه.</p><input id="mgn" type="password" placeholder="باسورد المدير" autocomplete="new-password"><br><br><button onclick="mgrSet()">حفظ الباسورد</button></div>'+
   (window.cloudPing?'<div class="box"><h3>السحابة</h3><button onclick="cloudPing()">اختبار كتابة</button> <button onclick="cloudRepair()">إعادة ضبط اتصال السحابة</button></div>':""));
   var o=$("main").querySelector('select[onchange*="\'pm\'"] option[value=""]');if(o)o.textContent=ML("r")+" (1)"
 };
@@ -1375,6 +1385,65 @@ zm();
 window.addEventListener("wheel",function(e){if(!e.ctrlKey)return;e.preventDefault();z=Math.min(200,Math.max(30,z+(e.deltaY<0?5:-5)));sv("uiz",z);zm();say(z+"%")},{passive:false});
 
 draw()
+})();
+</script>
+<script>
+/* ===== نسخة 30: تقريب، من غير فاصلة آلاف، أسهم الكيبورد، Esc ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}';
+document.head.appendChild(css);
+
+f=function(n){var v=(Math.round(n*100)/100).toLocaleString(cfg.dg==="ar"?"ar-EG":"en-US",{useGrouping:false});return CUR?v+" "+CUR:v};
+
+/* كل سطر بيتقرب لأقرب جنيه، والإجمالي هو مجموع السطور */
+totals=function(){var s=0,p=0,k=0;cart.forEach(function(c){var l=c.sell*c.qty;s+=l;p+=l-c.buy*c.qty;k+=c.qty});var n=Math.round(s-disc);return{sub:s,net:n,profit:p-disc+(n-(s-disc)),n:cart.length,k:k}};
+rcpHtml=function(r){
+  var t=0,rows=r.items.map(function(x,i){var l=x.sell*x.qty;t+=l;return"<tr><td>"+(i+1)+"</td><td>"+esc(x.name)+"</td><td>"+x.qty+"</td><td>"+f(x.sell)+"</td><td>"+f(l)+"</td></tr>"}).join("");
+  return'<h3>فاتورة رقم '+r.no+'</h3>'+(cfg.rd==="0"?"":'<div class="mute">'+new Date(r.date).toLocaleString("ar-EG")+"</div>")+'<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'+rows+'</table><div class="tot big"><b>الإجمالي</b><b>'+f(Math.round(t-(r.disc||0)))+"</b></div>"
+};
+
+var ORDER=["bc","qy","pr"];
+window.addEventListener("keydown",function(e){
+  var t=e.target,k=e.key;
+  if(k==="Escape"){
+    e.preventDefault();e.stopPropagation();
+    if($("cam").style.display==="flex")stopScan();
+    if($("mdl").style.display==="flex"){$("mdl").style.display="none";$("mdl").innerHTML=""}
+    if($("ov").style.display==="block")closeOv();
+    if($("pan"))panel("");
+    if(tab==="buy"&&$("bn")){$("bn").focus();$("bn").select();return}
+    if(tab!=="sale")go("sale");
+    if($("bc")){$("bc").focus();$("bc").select()}
+    return
+  }
+  if(t.type==="number"&&(k==="ArrowUp"||k==="ArrowDown")){e.preventDefault();return}
+  var i=ORDER.indexOf(t.id);
+  if(i<0||(k!=="ArrowLeft"&&k!=="ArrowRight")||e.ctrlKey||e.shiftKey||e.altKey)return;
+  /* جوه اسم الصنف وانت بتكتب، السهم بيحرك المؤشر عادي */
+  if(t.id==="bc"&&t.value&&!(t.selectionStart===0&&t.selectionEnd===t.value.length))return;
+  e.preventDefault();
+  var n=$(ORDER[i+(k==="ArrowLeft"?1:-1)]);
+  if(n){n.focus();n.select()}
+},true);
+
+window.addEventListener("wheel",function(e){
+  if(!e.ctrlKey&&e.target.type==="number"&&document.activeElement===e.target)e.preventDefault()
+},{passive:false});
+})();
+</script>
+<script>
+/* ===== نسخة 31: مسافة سطور الفاتورة ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#rcp .tb{line-height:1.2}#rcp .tb th,#rcp .tb td{padding:var(--rpd,2px) 4px}#rcp .tb th:not(:nth-child(2)),#rcp .tb td:not(:nth-child(2)){width:1%;white-space:nowrap}';
+document.head.appendChild(css);
+DEFS.rpd="2";if(cfg.rpd==null)cfg.rpd="2";
+var _a=applyCfg;applyCfg=function(){_a();document.documentElement.style.setProperty("--rpd",(+cfg.rpd||0)+"px")};
+var _s=drawSet;drawSet=function(){_s();$("setsave").parentNode.insertAdjacentHTML("beforebegin",'<div class="box"><h3>سطور الفاتورة</h3>'+opt("المسافة بين السطور",sel2("rpd",[["0","من غير مسافة"],["2","صغيرة"],["5","متوسطة"],["10","كبيرة"]],cfg.rpd))+txt("rfs","حجم خط الفاتورة المطبوعة","14")+"</div>")};
+/* المشتريات وغيرها: أزرار المدير بس */
+var _d=draw;draw=function(){_d();if(document.body.classList.contains("lock")&&tab==="inv"){var w=$("main").querySelector('[onclick^="confirmDel=1"]');if(w)w.closest(".box").remove()}};
+applyCfg();draw()
 })();
 </script>
 </body>
