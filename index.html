@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=28,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=29,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1291,6 +1291,90 @@ document.body.appendChild(ov);
 document.getElementById("fb").onclick=function(){var m=document.getElementById("fm");m.textContent="";
 auth.signInWithEmailAndPassword(document.getElementById("fe").value.trim(),document.getElementById("fp").value).catch(function(e){m.textContent=e.code==="auth/network-request-failed"?"تأكد من الاتصال بالإنترنت":"الإيميل أو كلمة المرور غلط ("+e.code+")"})};
 auth.onAuthStateChanged(function(u){if(!u){uid=null;unsubs.forEach(function(x){x()});unsubs=[];ov.style.display="flex"}else{ov.style.display="none";uid=u.uid;cloudReset().then(function(ok){if(ok)start()})}});
+})();
+</script>
+<script>
+/* ===== نسخة 29: واجهة بس (من غير أي تغيير في المزامنة) ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='header{display:none}body{padding-top:8px}body.sale #nav{display:none}.hm{flex:none;min-width:64px}#md button{flex:1;font-weight:700;padding:8px}'+
+'body.lock .sc button[onclick="act(1)"],body.lock .sc button[onclick="act(2)"],body.lock .sc button[onclick="act(3)"],body.lock .sc button[onclick="act(12)"]{display:none}';
+document.head.appendChild(css);
+var HM='<button class="hm" onclick="go(\'home\')" aria-label="الرئيسية">🏠</button>';
+
+/* ---- الكاشير: الباسورد متحفظ على الجهاز ده بس ومش بيتزامن ---- */
+var open=false;
+function locked(){return !!ld("ck_mgr",null)&&!open}
+function hs(s){var h=5381;for(var i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return String(h)}
+function mark(){document.body.classList.toggle("lock",locked());document.body.classList.toggle("sale",tab==="sale")}
+function no(){say("دي للمدير بس")}
+function guard(name,test){var o=window[name];if(!o)return;window[name]=function(){if(locked()&&(!test||test.apply(null,arguments))){no();return}return o.apply(this,arguments)}}
+["openInv","invEye","editP","labelsOpen","priceEditor","newItem","delPe","eye"].forEach(function(n){guard(n)});
+guard("act",function(n){return [1,2,3,12].indexOf(n)>-1});
+window.mgrAsk=function(){
+  $("mdl").innerHTML='<div class="mb"><b>باسورد المدير</b><input id="mgp" type="password"><button class="main" onclick="mgrIn()">دخول</button><button onclick="mgrNo()">إلغاء</button></div>';
+  $("mdl").style.display="flex";$("mgp").focus();
+  $("mgp").onkeydown=function(e){if(e.key==="Enter")mgrIn()}
+};
+window.mgrNo=function(){$("mdl").style.display="none";$("mdl").innerHTML=""};
+window.mgrIn=function(){if(hs($("mgp").value)!==ld("ck_mgr",null)){say("الباسورد غلط");return}open=true;mgrNo();draw()};
+window.mgrLock=function(){open=false;showP=false;draw()};
+window.mgrSet=function(){var v=$("mgn").value;if(v&&v.length<4){say("4 حروف أو أرقام على الأقل");return}
+  if(v){sv("ck_mgr",hs(v));open=true;say("اتحفظ الباسورد")}else{localStorage.removeItem("ck_mgr");say("اتلغى الباسورد")}$("mgn").value="";mark()};
+
+var _d=draw;
+draw=function(){
+  if(locked()){showP=false;if(["home","sale","cust"].indexOf(tab)<0)tab="home"}
+  _d();mark()
+};
+navBtn=function(){return HM};
+
+/* ---- الرئيسية: أزرار السحابة اتشالت من هنا ---- */
+var _h=window.drawHome;
+drawHome=function(){
+  _h();var m=$("main");
+  m.querySelectorAll('button[onclick^="cloud"]').forEach(function(b){var p=b.parentNode;b.remove();if(!p.children.length)p.remove()});
+  if(locked())m.querySelectorAll(".tile").forEach(function(t){if(!/'(sale|cust)'/.test(t.getAttribute("onclick")))t.remove()});
+  if(ld("ck_mgr",null))m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="'+(open?'mgrLock()">🔒 قفل (وضع الكاشير)':'mgrAsk()">🔑 دخول المدير')+'</button></div>')
+};
+
+/* ---- أزرار السعر: 1 و3 و س ---- */
+drawModes=function(){
+  if(!mode)mode=pin||"r";
+  var e=$("md");if(!e)return;
+  e.innerHTML=HM+[["r","1"],["w","3"],["b","س"]].map(function(x){return'<button class="'+(mode===x[0]?"on":"")+'" onclick="setMode(\''+x[0]+'\')" aria-label="'+esc(ML(x[0]))+'">'+x[1]+"</button>"}).join("")
+};
+
+/* ---- باركودين فوق بعض على الاستيكر ---- */
+DEFS.lst="2";if(!cfg.lst)cfg.lst="2";
+var _lb=labelHtml;
+labelHtml=function(p){
+  if(cfg.lst!=="2")return _lb(p);
+  var h=cfg.lh/2,nm=cfg.ln==="1",num=cfg.lb==="1",pr=cfg.lp==="1"?f(cfg.lpt==="w"?p.whole:p.sell):"";
+  var bh=Math.max(3,Math.min(+cfg.lbh,h-(nm||pr?cfg.lns*0.4:0)-(num?cfg.lbs*0.4:0)-1.5));
+  var top=[nm?esc(p.name):"",pr].filter(Boolean).join(" - ");
+  var half='<div style="height:'+h+'mm;overflow:hidden;display:flex;flex-direction:column;justify-content:center">'+(top?'<div style="font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;font-size:'+cfg.lns+'pt">'+top+"</div>":"")+bcSvg(p.bar||"",bh)+(num?'<div style="line-height:1.1;font-size:'+cfg.lbs+'pt">'+esc(p.bar||"")+"</div>":"")+"</div>";
+  return'<div class="lbl" style="width:'+cfg.lw+'mm;height:'+cfg.lh+'mm;padding:0 1mm">'+half+half+"</div>"
+};
+
+/* ---- الإعدادات ---- */
+var _s=drawSet;
+drawSet=function(){
+  _s();var bar=$("setsave").parentNode;
+  bar.insertAdjacentHTML("beforebegin",
+  '<div class="box"><h3>الاستيكر</h3>'+opt("كام باركود فوق بعض",sel2("lst",[["1","1"],["2","2"]],cfg.lst))+'</div>'+
+  '<div class="box"><h3>الكاشير (الجهاز ده بس)</h3><p class="mute">لما تحط باسورد، البرنامج بيفتح للكاشير: بيع وعملاء بس. سيبه فاضي ودوس حفظ علشان تلغيه.</p><input id="mgn" type="password" placeholder="باسورد المدير" autocomplete="new-password"><br><br><button onclick="mgrSet()">حفظ الباسورد</button></div>'+
+  (window.cloudPing?'<div class="box"><h3>السحابة</h3><button onclick="cloudPing()">اختبار كتابة</button> <button onclick="cloudRepair()">إعادة ضبط اتصال السحابة</button></div>':""));
+  var o=$("main").querySelector('select[onchange*="\'pm\'"] option[value=""]');if(o)o.textContent=ML("r")+" (1)"
+};
+
+/* ---- تكبير بعجلة الماوس + Ctrl بخطوات 5% ---- */
+var z=ld("uiz",100);
+function zm(){document.body.style.zoom=z/100}
+zm();
+window.addEventListener("wheel",function(e){if(!e.ctrlKey)return;e.preventDefault();z=Math.min(200,Math.max(30,z+(e.deltaY<0?5:-5)));sv("uiz",z);zm();say(z+"%")},{passive:false});
+
+draw()
 })();
 </script>
 </body>
