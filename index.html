@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=34,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=35,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1306,8 +1306,8 @@ var HM='<button class="hm" onclick="go(\'home\')" aria-label="الرئيسية">
 var open=false;
 function locked(){return !!ld("ck_mgr",null)&&!open}
 function hs(s){var h=5381;for(var i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return String(h)}
-function mark(){[1,2,3,12].forEach(function(n){var b=document.querySelector('.sc button[onclick="act('+n+')"]');if(b)b.style.display=can({1:"price",2:"move",3:"inv",12:"new"}[n])?"":"none"});var y=document.querySelector('button[onclick="eye()"]');if(y)y.style.display=can("profit")?"":"none";document.body.classList.toggle("sale",tab==="sale")}
-function no(){say("دي للمدير بس")}
+function mark(){document.body.classList.toggle("lock",locked());[1,2,3,12].forEach(function(n){var b=document.querySelector('.sc button[onclick="act('+n+')"]');if(b)b.style.display=can({1:"price",2:"move",3:"inv",12:"new"}[n])?"":"none"});var y=document.querySelector('button[onclick="eye()"]');if(y)y.style.display=can("profit")?"":"none";document.body.classList.toggle("sale",tab==="sale")}
+function no(){say("يا رب")}
 var PL=[["cust","العملاء"],["supp","الموردين"],["buy","المشتريات"],["inv","الفواتير (عرض وتعديل)"],["prod","الأصناف (تعديل وملصقات)"],["price","F1 استعلام وتعديل الأسعار"],["move","F2 حركة الصنف"],["new","F12 صنف جديد"],["cost","زرار س (سعر الشراء)"],["profit","إظهار الربح"],["delpe","مسح عميل أو مورد"],["bak","النسخ الاحتياطي"],["xl","إكسل"]];
 function can(k){return !locked()||!!ld("ck_perm",{cust:1,cost:1})[k]}
 function guard(name,key){var o=window[name];if(!o)return;window[name]=function(){var k=typeof key==="function"?key.apply(null,arguments):key;if(k&&!can(k)){no();return}return o.apply(this,arguments)}}
@@ -1346,7 +1346,7 @@ drawHome=function(){
   m.querySelectorAll('button[onclick^="cloud"]').forEach(function(b){var p=b.parentNode;b.remove();if(!p.children.length)p.remove()});
   if(locked())m.querySelectorAll(".tile").forEach(function(t){var k=(t.getAttribute("onclick").match(/'(\w+)'/)||[])[1];if(k!=="sale"&&(k==="set"||!can(k)))t.remove()});
   if(!locked())m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="permOpen()">👤 صلاحيات الكاشير</button></div>');
-  if(ld("ck_mgr",null))m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="'+(open?'mgrLock()">🔒 قفل (وضع الكاشير)':'mgrAsk()">🔑 دخول المدير')+'</button></div>')
+  if(ld("ck_mgr",null))m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="'+(open?'mgrLock()">🔒 قفل (وضع الكاشير)':'mgrAsk()" aria-label="دخول المدير">🔑')+'</button></div>')
 };
 
 /* ---- أزرار السعر: 1 و3 و س ---- */
@@ -1502,6 +1502,17 @@ var _db=drawBuy;drawBuy=function(){
 css.textContent+='@media print{#rcp h3.nop{display:none}}';
 var _pn=panel;panel=function(x){_pn(x);[].forEach.call(document.querySelectorAll("#rcp h3"),function(e){if(e.textContent.indexOf("فاتورة رقم")===0)e.className="nop"})};
 applyCfg();draw()
+})();
+</script>
+<script>
+/* ===== نسخة 35: الكاشير من غير عين الربح ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='body.noeye button[onclick="eye()"],body.noeye button[onclick="invEye()"]{display:none!important}body.noeye .tot:has(button[onclick="eye()"]),body.noeye .tot:has(button[onclick="invEye()"]){display:none}';
+document.head.appendChild(css);
+function m(){document.body.classList.toggle("noeye",!!ld("ck_mgr",null)&&document.body.classList.contains("lock")&&!ld("ck_perm",{cust:1,cost:1}).profit)}
+var _d=draw;draw=function(){_d();m()};
+draw()
 })();
 </script>
 </body>
