@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=31,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=33,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1443,6 +1443,63 @@ var _a=applyCfg;applyCfg=function(){_a();document.documentElement.style.setPrope
 var _s=drawSet;drawSet=function(){_s();$("setsave").parentNode.insertAdjacentHTML("beforebegin",'<div class="box"><h3>سطور الفاتورة</h3>'+opt("المسافة بين السطور",sel2("rpd",[["0","من غير مسافة"],["2","صغيرة"],["5","متوسطة"],["10","كبيرة"]],cfg.rpd))+txt("rfs","حجم خط الفاتورة المطبوعة","14")+"</div>")};
 /* المشتريات وغيرها: أزرار المدير بس */
 var _d=draw;draw=function(){_d();if(document.body.classList.contains("lock")&&tab==="inv"){var w=$("main").querySelector('[onclick^="confirmDel=1"]');if(w)w.closest(".box").remove()}};
+applyCfg();draw()
+})();
+</script>
+<script>
+/* ===== نسخة 33: طباعة الفاتورة + فواتير المشتريات ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#rcp .dt{display:flex;justify-content:space-between;margin:2px 0 8px}@media print{#rcp{padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}#rcp h3{margin:0 0 3px}#rcp .tot{margin:3px 0}#rcp button,#rcp button~br,#rcp br:last-of-type{display:none!important}}';
+document.head.appendChild(css);
+DEFS.pm2="2";if(!cfg.pm2||cfg.pm2==="5"){cfg.pm2="2";sv("cfg",cfg)}
+
+var _r=rcpHtml;rcpHtml=function(r){var d=new Date(r.date);
+  return _r(r).replace(/<div class="mute">[^<]*<\/div>(?=<table)/,'<div class="mute dt"><span>'+d.toLocaleDateString("ar-EG")+'</span><span>'+d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})+'</span></div>')};
+
+function dr(){var d=ld("pdraft",null);return d&&d.lines?d:{supp:"",lines:[]}}
+function keep(d){sv("pdraft",d)}
+function table(a,del){return'<table class="tb"><tr><th>#</th><th>الصنف</th><th>السعر</th>'+(del?'<th></th>':'')+'</tr>'+a.map(function(x,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+f(x.price)+'</td>'+(del?'<td><button class="del" onclick="pdel('+i+')">✕</button></td>':'')+'</tr>'}).join("")+'</table>'}
+function showDraft(){var d=dr();$("pdl").innerHTML=d.lines.length?table(d.lines,true)+'<button class="main" onclick="psave()">حفظ فاتورة المشتريات ('+d.lines.length+' صنف)</button>':""}
+window.pdel=function(i){var d=dr();d.lines.splice(i,1);keep(d);showDraft()};
+
+addB=function(){
+  var p=bsel||lookup($("bn").value),pr=parseFloat($("bp").value);
+  if(!p){say("اختار صنف من القايمة");return}
+  if(!(pr>=0)){say("اكتب السعر صح");return}
+  var d=dr();d.lines.push({pid:p.id,name:p.name,price:pr});keep(d);
+  bsel=null;$("bn").value=$("bp").value=$("bsel").textContent=$("bsg").innerHTML="";
+  showDraft();$("bn").focus()
+};
+window.psave=function(){
+  var d=dr();if(!d.lines.length)return;
+  var now=Date.now(),date=new Date().toISOString(),no=B.reduce(function(m,b){return Math.max(m,b.pno||0)},0)+1;
+  d.lines.forEach(function(l,i){
+    var p=P.find(function(x){return x.id==l.pid});
+    B.push({id:now+i,no:++SQ.b,pid:l.pid,name:l.name,price:l.price,inv:now,pno:no,supp:d.supp,date:date});
+    if(p)p.buy=l.price
+  });
+  sv("b",B);sv("p",P);sv("sq",SQ);keep({supp:"",lines:[]});draw();say("تم حفظ فاتورة المشتريات رقم "+no)
+};
+function groups(){var m={},a=[];B.forEach(function(b){if(!b.inv)return;if(!m[b.inv])a.push(m[b.inv]=[]);m[b.inv].push(b)});return a.sort(function(x,y){return y[0].inv-x[0].inv})}
+window.pshow=function(id){var g=groups().find(function(x){return x[0].inv===id});if(!g)return;var b=g[0];
+  panel('<h3>مشتريات رقم '+b.pno+'</h3><div class="mute">'+esc(b.supp||"")+' · '+new Date(b.date).toLocaleDateString("ar-EG")+'</div>'+table(g))};
+
+var _db=drawBuy;drawBuy=function(){
+  _db();
+  var box=$("bn").closest(".box"),d=dr();
+  box.querySelector("h3").textContent="فاتورة مشتريات جديدة";
+  box.querySelector("h3").insertAdjacentHTML("afterend",'<input id="ps" placeholder="اسم المورد" list="psl" autocomplete="off"><datalist id="psl">'+S.map(function(x){return'<option value="'+esc(x.name||x.n||"")+'">'}).join("")+'</datalist><br><br>');
+  $("ps").value=d.supp;$("ps").oninput=function(){var d=dr();d.supp=this.value;keep(d)};
+  box.querySelector('[onclick="addB()"]').textContent="➕ إضافة للفاتورة";
+  box.insertAdjacentHTML("beforeend",'<div id="pdl" style="margin-top:12px"></div>');
+  var g=groups().slice(0,50);
+  if(g.length)$("blg").insertAdjacentHTML("beforebegin",'<div class="box"><h3>فواتير المشتريات</h3>'+g.map(function(a){var b=a[0];return'<div class="row" style="cursor:pointer" onclick="pshow('+b.inv+')"><div><b>#'+b.pno+' '+esc(b.supp||"")+'</b><div class="mute">'+new Date(b.date).toLocaleDateString("ar-EG")+' · '+a.length+' صنف</div></div></div>'}).join("")+'</div>');
+  showDraft()
+};
+/* عنوان "فاتورة رقم" ما يتطبعش على الورقة */
+css.textContent+='@media print{#rcp h3.nop{display:none}}';
+var _pn=panel;panel=function(x){_pn(x);[].forEach.call(document.querySelectorAll("#rcp h3"),function(e){if(e.textContent.indexOf("فاتورة رقم")===0)e.className="nop"})};
 applyCfg();draw()
 })();
 </script>
