@@ -126,7 +126,7 @@ function photoScan(cb){
 function stopScan(){clearInterval(sc);var v=$("vid");if(v.srcObject){v.srcObject.getTracks().forEach(function(t){t.stop()});v.srcObject=null}$("cam").style.display="none"}
 /* sale */
 function drawModes(){$("md").innerHTML='<button class="'+(mode=="r"?"on":"")+'" onclick="setMode(\'r\')">قطاعي</button><button class="'+(mode=="w"?"on":"")+'" onclick="setMode(\'w\')">جملة</button><button class="'+(pin?"on":"")+'" onclick="togPin()" aria-label="تثبيت النوع">📌</button>'}
-function setMode(m){mode=m;cart.forEach(function(c){var p=P.find(function(x){return x.id==c.id});if(p)c.sell=priceOf(p)});if(cur)$("pr").value=priceOf(cur);drawModes();upd()}
+function setMode(m){mode=m;if(cur)$("pr").value=priceOf(cur);drawModes();upd()}
 function togPin(){if(!mode){say("اختار قطاعي أو جملة الأول");return}pin=pin?null:mode;sv("pin",pin);drawModes();say(pin?"تم تثبيت النوع":"تم فك التثبيت")}
 function pick(p){cur=p;$("bc").value=p.name;$("pr").value=priceOf(p)||"";$("sg").innerHTML="";$("info").textContent=cfg.st==="1"?"متاح: "+p.qty+(p.qty<=(+cfg.low)?" ⚠ قليل":""):"";$("qy").value=cfg.dq||"1";$("qy").focus()}
 function pickId(id){pick(P.find(function(p){return p.id==id}))}
@@ -168,7 +168,7 @@ function act(n){
   if(n===12){if(tab==="sale")newItem();else go("prod");return}
   if(tab!=="sale")return;
   if(n===1){var p=target();if(!p){say("اكتب اسم الصنف أو الباركود الأول");return}panel('<h3>'+esc(p.name)+'</h3><div class="tot"><span>'+ML("b")+'</span><b>'+f(p.buy)+'</b></div><div class="tot"><span>'+ML("r")+'</span><b>'+f(p.sell)+'</b></div><div class="tot"><span>'+ML("w")+'</span><b>'+f(p.whole)+'</b></div><div class="mute">باركود: '+esc(p.bar||"—")+"</div>")}
-  else if(n===2){var q=target();if(!q){say("اكتب اسم الصنف أو الباركود الأول");return}var rows=[];I.forEach(function(v){v.items.forEach(function(x){if(x.id==q.id)rows.push('<div class="row"><span>'+new Date(v.date).toLocaleDateString("ar-EG")+" × "+x.qty+"</span><span>"+f(x.sell)+"</span></div>")})});panel("<h3>حركة "+esc(q.name)+"</h3>"+(rows.slice(0,30).join("")||'<p class="mute">لسه متباعش.</p>'))}
+  else if(n===2){var q=target();if(!q){say("اكتب اسم الصنف أو الباركود الأول");return}var rows=[];I.forEach(function(v){v.items.forEach(function(x){if(x.id==q.id)rows.push('<div class="row"><span>'+new Date(v.date).toLocaleDateString("ar-EG")+" × "+x.qty+"</span><span>"+f(x.sell)+"</span></div>")})});var pc=!document.body.classList.contains("lock")||ld("ck_perm",{cust:1,cost:1}),bh="";if(pc===true||pc.cost||pc.buy){var br=B.filter(function(b){return b.pid==q.id}).sort(function(a,b){return new Date(b.date)-new Date(a.date)}).slice(0,30).map(function(b){return'<div class="row"><span>'+new Date(b.date).toLocaleDateString("ar-EG")+(b.supp?" · "+esc(b.supp):"")+"</span><span>"+f(b.price)+"</span></div>"}).join("");bh="<h3>المشتريات</h3>"+(br||'<p class="mute">مفيش مشتريات مسجلة.</p>')}panel("<h3>حركة "+esc(q.name)+"</h3>"+bh+"<h3>المبيعات</h3>"+(rows.slice(0,30).join("")||'<p class="mute">لسه متباعش.</p>'))}
   else if(n===4){save(true);if(cfg.ap==="1")setTimeout(function(){window.print()},400)}
   else if(n===5){if(!cur&&cart.length)editLine(lineIdx(),"q");else{$("qy").focus();$("qy").select()}}
   else if(n===6){if(!cur&&cart.length)editLine(lineIdx(),"p");else{$("pr").focus();$("pr").select()}}
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=33,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=34,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -734,9 +734,9 @@ function delBuy(k){
 }
 function logBuy(){
   var h='<div class="box"><h3>سجل الأسعار</h3>';
-  if(!B.length)h+='<p class="mute">لسه مفيش أسعار مسجلة.</p>';
+  if(!B.some(function(b){return !b.inv}))h+='<p class="mute">لسه مفيش أسعار مسجلة.</p>';
   else h+='<div class="mute">دوس على السطر علشان تختاره، وبعدين F1 أو F6</div>';
-  var rows=[];for(var k=B.length-1;k>=0&&rows.length<80;k--)rows.push(k);
+  var rows=[];for(var k=B.length-1;k>=0&&rows.length<80;k--)if(!B[k].inv)rows.push(k);
   rows.forEach(function(k){var b=B[k];h+='<div class="row" onclick="selBuy('+k+')" style="cursor:pointer;'+(bRow===k?'outline:3px solid var(--accent);border-radius:10px;padding:10px 8px;':'')+'"><div><b>'+(b.no?"#"+b.no+" - ":"")+esc(b.name)+'</b><div class="mute">'+new Date(b.date).toLocaleDateString("ar-EG")+'</div></div><div class="flex"><b>'+f(b.price)+'</b><button class="del" onclick="event.stopPropagation();delBuy('+k+')">'+(bDel===k?"تأكيد الحذف":"حذف")+'</button></div></div>'});
   $("blg").innerHTML=h+"</div>"
 }
@@ -1459,7 +1459,7 @@ var _r=rcpHtml;rcpHtml=function(r){var d=new Date(r.date);
 
 function dr(){var d=ld("pdraft",null);return d&&d.lines?d:{supp:"",lines:[]}}
 function keep(d){sv("pdraft",d)}
-function table(a,del){return'<table class="tb"><tr><th>#</th><th>الصنف</th><th>السعر</th>'+(del?'<th></th>':'')+'</tr>'+a.map(function(x,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+f(x.price)+'</td>'+(del?'<td><button class="del" onclick="pdel('+i+')">✕</button></td>':'')+'</tr>'}).join("")+'</table>'}
+function table(a,del){return'<table class="tb"><tr><th>#</th><th>الصنف</th><th>السعر</th>'+(del?'<th></th>':'')+'</tr>'+a.map(function(x,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+f(x.price)+'</td>'+(del===1?'<td><button onclick="editBuy('+B.indexOf(x)+')">✎</button> <button class="del" onclick="pline(this,'+B.indexOf(x)+','+x.inv+')">✕</button></td>':del?'<td><button class="del" onclick="pdel('+i+')">✕</button></td>':'')+'</tr>'}).join("")+'</table>'}
 function showDraft(){var d=dr();$("pdl").innerHTML=d.lines.length?table(d.lines,true)+'<button class="main" onclick="psave()">حفظ فاتورة المشتريات ('+d.lines.length+' صنف)</button>':""}
 window.pdel=function(i){var d=dr();d.lines.splice(i,1);keep(d);showDraft()};
 
@@ -1483,7 +1483,8 @@ window.psave=function(){
 };
 function groups(){var m={},a=[];B.forEach(function(b){if(!b.inv)return;if(!m[b.inv])a.push(m[b.inv]=[]);m[b.inv].push(b)});return a.sort(function(x,y){return y[0].inv-x[0].inv})}
 window.pshow=function(id){var g=groups().find(function(x){return x[0].inv===id});if(!g)return;var b=g[0];
-  panel('<h3>مشتريات رقم '+b.pno+'</h3><div class="mute">'+esc(b.supp||"")+' · '+new Date(b.date).toLocaleDateString("ar-EG")+'</div>'+table(g))};
+  panel('<h3>مشتريات رقم '+b.pno+'</h3><div class="mute">'+esc(b.supp||"")+' · '+new Date(b.date).toLocaleDateString("ar-EG")+'</div>'+table(g,1))};
+window.pline=function(el,k,id){if(!el.dataset.c){el.dataset.c=1;el.textContent="تأكيد";return}bDel=k;delBuy(k);draw();pshow(id)};
 
 var _db=drawBuy;drawBuy=function(){
   _db();
