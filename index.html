@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=35,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=37,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -419,7 +419,7 @@ pick=function(p){
   if(!mode){pendingP=p;pickMode();return}
   _pk(p);
   var s=cfg.st==="1"?" | متاح: "+p.qty+(p.qty<=(+cfg.low)?" ⚠ قليل":""):"";
-  $("info").textContent=ML("r")+" "+f(p.sell)+" | "+ML("w")+" "+f(p.whole)+(showP?" | شراء "+f(p.buy):"")+s
+  $("info").textContent=(showP?"شراء "+f(p.buy)+" | ":"")+ML("w")+" "+f(p.whole)+" | "+ML("r")+" "+f(p.sell)+s
 };
 setMode=function(m){_sm(m);if(pendingP){var p=pendingP;pendingP=null;pick(p)}};
 function rowTap(i){var n=Date.now();if(li===i&&n-lt<500){lt=0;li=-1;editLine(i);return}li=i;lt=n;selL(i)}
@@ -455,7 +455,7 @@ function saveP(){
 }
 function newItem(){
   var v=$("bc")?$("bc").value.trim():"",dg=/^[0-9]{6,}$/.test(v),ip=function(i,l){return'<div><div class="mute">'+l+'</div><input id="'+i+'" type="number" inputmode="decimal"></div>'};
-  $("ov").innerHTML='<div class="box"><h3>صنف جديد</h3><div class="mute">الباركود الأساسي (هو اللي بيطبع على الملصق)</div><input id="oc" value="'+(dg?esc(v):"")+'" placeholder="اختياري"><br><br><button onclick="scan(addBar)">📷 مسح باركود</button><br><br><div class="mute">أكواد أخرى (اختياري، كود في كل سطر، مش بتطبع على الملصق)</div><textarea id="oc2" rows="2"></textarea><br><br><div class="mute">الاسم</div><input id="on" value="'+(dg?"":esc(v))+'"><br><br><div class="grid">'+ip("ob","سعر الشراء")+ip("os","القطاعي")+ip("ow","الجملة")+'</div><br><div class="mute">مواصفات الصنف (اختياري، بتتحسب في البحث)</div><textarea id="osp" rows="2"></textarea><br><br><button class="main" onclick="saveOv()">حفظ والرجوع</button><br><br><button onclick="closeOv()">إلغاء</button></div>';
+  $("ov").innerHTML='<div class="box"><h3>صنف جديد</h3><div class="mute">الباركود الأساسي (هو اللي بيطبع على الملصق)</div><input id="oc" value="'+(dg?esc(v):"")+'" placeholder="اختياري"><br><br><button onclick="scan(addBar)">📷 مسح باركود</button><br><br><div class="mute">أكواد أخرى (اختياري، كود في كل سطر، مش بتطبع على الملصق)</div><textarea id="oc2" rows="2"></textarea><br><br><div class="mute">الاسم</div><input id="on" value="'+(dg?"":esc(v))+'"><br><br><div class="grid">'+ip("ob","سعر الشراء")+ip("ow","الجملة")+ip("os","القطاعي")+'</div><br><div class="mute">مواصفات الصنف (اختياري، بتتحسب في البحث)</div><textarea id="osp" rows="2"></textarea><br><br><button class="main" onclick="saveOv()">حفظ والرجوع</button><br><br><button onclick="closeOv()">إلغاء</button></div>';
   $("ov").style.display="block";$("ov").scrollTop=0;setTimeout(function(){$(dg||!v?"on":"ob").focus()},60)
 }
 function addBar(x){var e=$("oc");if(e)e.value=String(x).trim()}
@@ -626,21 +626,20 @@ function peField(id,label,val){
 }
 function priceEditor(p,ctx){
   peS={id:p.id,ctx:ctx};
+  var seeB=!document.body.classList.contains("lock")||ld("ck_perm",{cust:1,cost:1}).cost;
   panel('<h3>'+esc(p.name)+'</h3>'+
-    (ctx==="buy"
-      ? '<div class="tot"><span>'+esc(ML("b"))+' (الحالي)</span><b>'+f(p.buy)+'</b></div><div class="mute">سعر الشراء بيتغير من خانة السعر فوق ومن زرار تسجيل السعر.</div><br>'
-      : peField("pe_b",esc(ML("b")),p.buy))+
-    peField("pe_r",esc(ML("r")),p.sell)+
+    (seeB?'<div class="tot"><span>'+esc(ML("b"))+'</span><b>'+f(p.buy)+'</b></div>':'')+
     peField("pe_w",esc(ML("w")),p.whole)+
+    peField("pe_r",esc(ML("r")),p.sell)+
     '<div class="mute">باركود: '+esc(p.bar||"—")+'</div><br>'+
     '<button class="main" onclick="savePrices()">حفظ الأسعار</button>');
-  setTimeout(function(){var e=$(ctx==="buy"?"pe_r":"pe_b");if(e){e.focus();e.select()}},150)
+  setTimeout(function(){var e=$("pe_w");if(e){e.focus();e.select()}},150)
 }
 function peKey(e){
   if(e.key==="Escape"){panel("");return}
   if(e.key!=="Enter")return;
   e.preventDefault();
-  var ids=$("pe_b")?["pe_b","pe_r","pe_w"]:["pe_r","pe_w"],i=ids.indexOf(e.target.id);
+  var ids=["pe_w","pe_r"],i=ids.indexOf(e.target.id);
   if(i<0||i===ids.length-1)savePrices();else{var n=$(ids[i+1]);n.focus();n.select()}
 }
 function savePrices(){
@@ -655,7 +654,7 @@ function savePrices(){
   if(peS.ctx==="sale"){
     if(cur&&cur.id==p.id){
       $("pr").value=priceOf(p)||"";
-      $("info").textContent=ML("r")+" "+f(p.sell)+" | "+ML("w")+" "+f(p.whole)+(showP?" | شراء "+f(p.buy):"")+(cfg.st==="1"?" | متاح: "+p.qty+(p.qty<=(+cfg.low)?" ⚠ قليل":""):"")
+      $("info").textContent=(showP?"شراء "+f(p.buy)+" | ":"")+ML("w")+" "+f(p.whole)+" | "+ML("r")+" "+f(p.sell)+(cfg.st==="1"?" | متاح: "+p.qty+(p.qty<=(+cfg.low)?" ⚠ قليل":""):"")
     }
     upd();
     if(cur)$("qy").focus();else $("bc").focus()
@@ -1513,6 +1512,20 @@ document.head.appendChild(css);
 function m(){document.body.classList.toggle("noeye",!!ld("ck_mgr",null)&&document.body.classList.contains("lock")&&!ld("ck_perm",{cust:1,cost:1}).profit)}
 var _d=draw;draw=function(){_d();m()};
 draw()
+})();
+</script>
+<script>
+/* ===== نسخة 37: خط تقيل + أسعار كل صنف في الاقتراحات ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#bc,#qy,#pr{font-weight:800;-webkit-text-stroke:.4px currentColor}#bc::placeholder,#qy::placeholder,#pr::placeholder{font-weight:400;-webkit-text-stroke:0}';
+document.head.appendChild(css);
+sug=function(v){
+  var e=$("sg");if($("info"))$("info").textContent="";
+  if(!v.trim()){e.innerHTML="";return}
+  var m=find(v,300);
+  e.innerHTML=m.map(function(p){return'<div class="row" style="cursor:pointer" onclick="pickId('+p.id+')"><div><b>'+esc(p.name)+'</b><div class="mute">'+(showP?"شراء "+f(p.buy)+" | ":"")+esc(ML("w"))+" "+f(p.whole)+" | "+esc(ML("r"))+" "+f(p.sell)+'</div></div><b>'+f(priceOf(p))+'</b></div>'}).join("")+(m.length>=300?'<div class="mute">كمّل كتابة عشان النتايج تقل</div>':"")
+};
 })();
 </script>
 </body>
