@@ -179,11 +179,11 @@ document.addEventListener("keydown",function(e){var m=/^F(\d+)$/.exec(e.key);if(
 function drawSale(){
   var S=[[1,"استعلام"],[2,"حركة الصنف"],[3,"آخر الفواتير"],[4,"حفظ وطباعة"],[5,"الكمية"],[6,"السعر"],[8,"حذف سطر"],[9,"حفظ"],[12,"صنف جديد"]];
   $("main").innerHTML='<div id="st" class="flex" style="overflow-x:auto;margin-bottom:10px"></div><div class="box"><div class="flex" id="md"></div></div>'+
-  '<div class="box"><div class="mute">الصنف</div><div class="flex"><input id="bc" placeholder="امسح الباركود أو اكتب الاسم" autocomplete="off"><button onclick="scan(function(v){$(\'bc\').value=v;var p=lookup(v);if(p)pick(p);else say(\'الباركود ده مش متسجل\')})" aria-label="كاميرا">📷</button></div><div id="sg"></div><div class="mute" id="info"></div>'+
+  '<div class="box"><div class="mute">الصنف</div><div class="flex"><input id="bc" placeholder="امسح الباركود أو اكتب الاسم" autocomplete="off"><button onclick="scan(function(v){$(\'bc\').value=v;if(dupBars(v).length)pick(lookup(v));else unknownBar(v)})" aria-label="كاميرا">📷</button></div><div id="sg"></div><div class="mute" id="info"></div>'+
   '<div class="grid"><div><div class="mute">الكمية</div><input id="qy" type="number" inputmode="decimal" placeholder="1"></div><div><div class="mute">السعر</div><input id="pr" type="number" inputmode="decimal"></div></div><br><button class="main" onclick="addLine()">إضافة</button></div>'+
   '<div id="pan"></div><div class="box" id="cb"></div><div class="sc">'+S.map(function(s){return'<button onclick="act('+s[0]+')"><b>F'+s[0]+"</b>"+s[1]+"</button>"}).join("")+"</div>";
   $("bc").addEventListener("input",function(){sug(this.value)});
-  $("bc").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var p=lookup(this.value);if(p)pick(p);else say("مفيش صنف بالاسم أو الباركود ده")}});
+  $("bc").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var v=this.value.trim();if(isCode(v)&&!dupBars(v).length){unknownBar(v);return}var p=lookup(v);if(p)pick(p);else say("مفيش صنف بالاسم أو الباركود ده")}});
   $("qy").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("pr").focus();$("pr").select()}});
   $("pr").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();addLine()}});
   drawModes();upd()
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=39,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=40,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -747,7 +747,7 @@ function drawBuy(){
   $("bn").addEventListener("keydown",function(e){
     if(e.key!=="Enter")return;e.preventDefault();
     if(bsel&&this.value.trim()===bsel.name){$("bp").focus();$("bp").select();return}
-    if(buyByCode(this.value))return;var p=lookup(this.value);if(p)bpick(p.id);else say("مفيش صنف بالاسم أو الباركود ده")
+    if(buyByCode(this.value))return;var v=this.value.trim();if(isCode(v)&&!dupBars(v).length){unknownBar(v);return}var p=lookup(v);if(p)bpick(p.id);else say("مفيش صنف بالاسم أو الباركود ده")
   });
   $("bp").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();addB()}});
   $("bn").focus()
@@ -815,7 +815,7 @@ function buyByCode(v){
   if(d.length>1){askWhich(d,function(x){bpick(x.id)},function(x){return x.buy});return true}
   return false
 }
-function bscan(x){if(buyByCode(x))return;var p=lookup(x);if(p)bpick(p.id);else say("الباركود ده مش متسجل")}
+function bscan(x){if(buyByCode(x))return;var d=dupBars(x);if(d.length)bpick(d[0].id);else unknownBar(String(x).trim())}
 
 /* ===== فتح الفاتورة + تعديلها في مكانها ===== */
 var vi=null;
@@ -1582,6 +1582,39 @@ scan=async function(cb){
   try{controls(st.getVideoTracks()[0])}catch(e){box.innerHTML=""}
   var d=new BarcodeDetector();clearInterval(sc);
   sc=setInterval(async function(){try{var r=await d.detect(v);if(r.length&&v.srcObject===st){var val=r[0].rawValue;stopScan();cb(val)}}catch(e){}},300)
+};
+})();
+</script>
+<script>
+/* ===== نسخة 40: باركود مش متسجل: نربطه بصنف ===== */
+(function(){
+var code="";
+window.isCode=function(v){return /^[0-9]{6,}$/.test(v)||(/^[0-9]{4,}$/.test(v)&&!lookup(v))};
+function mayAdd(){return !document.body.classList.contains("lock")||!!ld("ck_perm",{cust:1,cost:1}).new}
+window.unknownBar=function(v){
+  if(!v)return;
+  if(!mayAdd()){say("الباركود ده مش متسجل");return}
+  code=v;
+  var bs=[["ربطه بصنف موجود",linkList]];
+  if(tab==="sale")bs.push(["صنف جديد",function(){$("bc").value=code;newItem();if($("oc")){$("oc").value=code;if($("on").value===code)$("on").value=""}}]);
+  bs.push(["إلغاء",function(){var e=$("bc")||$("bn");if(e){e.value="";e.focus()}}]);
+  askBox("<b>الباركود "+esc(v)+" مش متسجل. تربطه بصنف؟</b>",bs)
+};
+function linkList(){
+  $("ov").innerHTML='<div class="box"><h3>ربط الباركود '+esc(code)+'</h3><input id="lkq" placeholder="اكتب اسم الصنف" autocomplete="off"><div id="lkl"></div><br><button onclick="closeOv()">إلغاء</button></div>';
+  $("ov").style.display="block";$("ov").scrollTop=0;
+  $("lkq").oninput=function(){
+    $("lkl").innerHTML=this.value.trim()?find(this.value,30).map(function(p){return'<div class="row" style="cursor:pointer" onclick="linkBar('+p.id+')"><b>'+esc(p.name)+'</b><span>'+f(p.sell)+'</span></div>'}).join(""):""
+  };
+  setTimeout(function(){$("lkq").focus()},60)
+}
+window.linkBar=function(id){
+  var p=P.find(function(x){return x.id==id});if(!p)return;
+  askBox("<b>أربط الباركود "+esc(code)+" بصنف «"+esc(p.name)+"»؟</b>",[["أيوه اربط",function(){
+    if(!p.bar)p.bar=code;else if(!codeHit(p,code))p.b2=(p.b2||[]).concat(code);
+    sv("p",P);closeOv();say("تم ربط الباركود");
+    if(tab==="sale"&&$("bc")){$("bc").value=p.name;pick(p)}else if(tab==="buy"&&$("bn"))bpick(p.id)
+  }],["لأ",null]])
 };
 })();
 </script>
