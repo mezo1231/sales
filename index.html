@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=40,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=41,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1588,7 +1588,8 @@ scan=async function(cb){
 <script>
 /* ===== نسخة 40: باركود مش متسجل: نربطه بصنف ===== */
 (function(){
-var code="";
+var code="",pend="";
+var _db=drawBuy;drawBuy=function(){_db();if(pend){var d=dupBars(pend);if(d.length){pend="";bpick(d[0].id)}}};
 window.isCode=function(v){return /^[0-9]{6,}$/.test(v)||(/^[0-9]{4,}$/.test(v)&&!lookup(v))};
 function mayAdd(){return !document.body.classList.contains("lock")||!!ld("ck_perm",{cust:1,cost:1}).new}
 window.unknownBar=function(v){
@@ -1596,7 +1597,7 @@ window.unknownBar=function(v){
   if(!mayAdd()){say("الباركود ده مش متسجل");return}
   code=v;
   var bs=[["ربطه بصنف موجود",linkList]];
-  if(tab==="sale")bs.push(["صنف جديد",function(){$("bc").value=code;newItem();if($("oc")){$("oc").value=code;if($("on").value===code)$("on").value=""}}]);
+  if(tab==="sale"||tab==="buy")bs.push(["صنف جديد",function(){if(tab==="buy")pend=code;else $("bc").value=code;newItem();if($("oc")){$("oc").value=code;if($("on").value===code)$("on").value=""}}]);
   bs.push(["إلغاء",function(){var e=$("bc")||$("bn");if(e){e.value="";e.focus()}}]);
   askBox("<b>الباركود "+esc(v)+" مش متسجل. تربطه بصنف؟</b>",bs)
 };
@@ -1616,6 +1617,34 @@ window.linkBar=function(id){
     if(tab==="sale"&&$("bc")){$("bc").value=p.name;pick(p)}else if(tab==="buy"&&$("bn"))bpick(p.id)
   }],["لأ",null]])
 };
+})();
+</script>
+<script>
+/* ===== نسخة 41: قايمة الموردين كلها على الكمبيوتر والموبايل ===== */
+(function(){
+var _db=drawBuy;drawBuy=function(){
+  _db();
+  var e=$("ps");if(!e)return;
+  e.removeAttribute("list");
+  e.insertAdjacentHTML("afterend",'<div id="psd" style="max-height:40vh;overflow:auto"></div>');
+  var box=$("psd");
+  function show(all){
+    var q=all?"":e.value.trim().toLowerCase();
+    box.innerHTML="";
+    S.forEach(function(x){
+      var n=String(x.name||x.n||"");if(!n||(q&&n.toLowerCase().indexOf(q)<0))return;
+      var d=document.createElement("div");d.className="row";d.style.cursor="pointer";d.textContent=n;
+      d.onmousedown=function(ev){ev.preventDefault()};
+      d.onclick=function(){e.value=n;e.dispatchEvent(new Event("input"));box.innerHTML="";$("bn").focus()};
+      box.appendChild(d)
+    })
+  }
+  var keep=e.oninput;
+  e.oninput=function(ev){if(keep)keep.call(this,ev);if(document.activeElement===e)show(false)};
+  e.onfocus=e.onclick=function(){show(true)};
+  e.onblur=function(){setTimeout(function(){box.innerHTML=""},200)}
+};
+if(tab==="buy")draw()
 })();
 </script>
 </body>
