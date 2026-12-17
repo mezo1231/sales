@@ -369,7 +369,7 @@ function drawProd(){
 function listP(){
   var m=pq.trim()?find(pq,40):P.slice(0,40);
   $("pc2").textContent=P.length+" صنف"+(pq.trim()?"، المعروض "+m.length:"، اكتب للبحث");
-  $("pl").innerHTML=m.map(function(p){return'<div class="row"><div><b>'+esc(p.name)+'</b><div class="mute">شراء '+f(p.buy)+' | قطاعي '+f(p.sell)+' | جملة '+f(p.whole)+(p.bar?" | "+esc(p.bar):"")+'</div></div><div class="flex"><button onclick="editP('+p.id+')">فتح</button><button class="del" onclick="delP('+p.id+')">'+(dq===p.id?"تأكيد الحذف":"حذف")+'</button></div></div>'}).join("")
+  $("pl").innerHTML=m.map(function(p){return'<div class="row"><div><b>'+esc(p.name)+'</b><div class="mute">شراء '+f(p.buy)+' | قطاعي '+f(p.sell)+' | جملة '+f(p.whole)+(p.bar?" | "+esc(p.bar):"")+'</div></div><div class="flex"><button onclick="editP('+p.id+')">فتح</button>'+(p.bar?'<button onclick="labelsOpen('+p.id+')">🖨 باركود</button>':'<button onclick="genBar('+p.id+')">توليد باركود</button>')+'<button class="del" onclick="delP('+p.id+')">'+(dq===p.id?"تأكيد الحذف":"حذف")+'</button></div></div>'}).join("")
 }
 function delP(id){if(dq!==id){dq=id;listP();return}dq=null;P=P.filter(function(p){return p.id!=id});sv("p",P);listP()}
 function bsug(v){$("bl").innerHTML=find(v,15).map(function(p){return'<option value="'+esc(p.name)+'">'}).join("")}
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=42,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=43,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1407,6 +1407,7 @@ window.addEventListener("keydown",function(e){
   var t=e.target,k=e.key;
   if(k==="Escape"){
     e.preventDefault();e.stopPropagation();
+    if(tab==="prod"){if($("cam").style.display==="flex")stopScan();$("mdl").style.display="none";$("mdl").innerHTML="";closeOv();pq="";draw();if($("ps2"))$("ps2").focus();return}
     if($("cam").style.display==="flex")stopScan();
     if($("mdl").style.display==="flex"){$("mdl").style.display="none";$("mdl").innerHTML=""}
     if($("ov").style.display==="block")closeOv();
@@ -1675,6 +1676,52 @@ setInterval(function(){var e=document.activeElement;if(e&&/INPUT|TEXTAREA|SELECT
 var css=document.createElement("style");
 css.textContent='@media print{body:has(#rcp) *:not(:has(#rcp)):not(#rcp):not(#rcp *){display:none!important}body:has(#rcp) *:has(#rcp){position:static!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important;height:auto!important}html:has(#rcp),body:has(#rcp){min-height:0!important;height:auto!important}body:has(#rcp) #rcp{position:static!important}}';
 document.head.appendChild(css);
+})();
+</script>
+<script>
+/* ===== نسخة 43: حالة النت، توليد باركود، F1 في فاتورة الشرا ===== */
+(function(){
+window.genBar=function(id){
+  var p=P.find(function(x){return x.id==id});if(!p||p.bar)return;
+  var c;do{c="20"+String(Math.floor(Math.random()*1e6)).padStart(6,"0")}while(dupBars(c).length);
+  p.bar=c;sv("p",P);listP();say("اتعمل باركود "+c)
+};
+var sel=-1;
+function mark(){[].forEach.call(document.querySelectorAll("#pdl tr"),function(t,i){t.style.outline=i===sel+1?"3px solid var(--accent)":""})}
+document.addEventListener("click",function(e){
+  var t=e.target.closest&&e.target.closest("#pdl tr");if(!t||e.target.closest("button")||!t.rowIndex)return;
+  sel=t.rowIndex-1;mark()
+});
+document.addEventListener("input",function(e){if(e.target.id==="bn"){sel=-1;mark()}});
+var _a=act;act=function(n){
+  if(n===1&&tab==="buy"){
+    var d=ld("pdraft",null),L=d&&d.lines||[],l=L[sel]||(!$("bn").value.trim()&&L[L.length-1]);
+    var p=l&&P.find(function(x){return x.id==l.pid});
+    if(p){priceEditor(p,"buy");return}
+  }
+  return _a.apply(this,arguments)
+};
+var s=document.createElement("div");s.id="net";
+s.style.cssText="position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:70;pointer-events:none;padding:4px 12px;border-radius:20px;font-size:13px;color:#fff";
+document.body.appendChild(s);
+var css=document.createElement("style");css.textContent="@media print{#net{display:none!important}}";document.head.appendChild(css);
+var up=false,busy=false;
+function show(){
+  var off=!navigator.onLine;
+  s.textContent=off?"📴 شغال من غير نت":up?"⬆ جاري الرفع…":"🟢 النت شغال";
+  s.style.background=off?"#b91c1c":up?"#b45309":"#15803d"
+}
+function check(){
+  show();
+  if(busy||!navigator.onLine||!window.firebase||!firebase.apps||!firebase.apps.length||!firebase.firestore)return;
+  try{
+    var db=firebase.firestore();if(!db.waitForPendingWrites)return;
+    busy=true;var t=setTimeout(function(){up=true;show()},700);
+    var end=function(){clearTimeout(t);busy=false;up=false;show()};
+    db.waitForPendingWrites().then(end,end)
+  }catch(e){busy=false}
+}
+addEventListener("online",check);addEventListener("offline",show);setInterval(check,1500);check()
 })();
 </script>
 </body>
