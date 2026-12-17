@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=37,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=38,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1526,6 +1526,28 @@ sug=function(v){
   var m=find(v,300);
   e.innerHTML=m.map(function(p){return'<div class="row" style="cursor:pointer" onclick="pickId('+p.id+')"><div><b>'+esc(p.name)+'</b><div class="mute">'+(showP?"شراء "+f(p.buy)+" | ":"")+esc(ML("w"))+" "+f(p.whole)+" | "+esc(ML("r"))+" "+f(p.sell)+'</div></div><b>'+f(priceOf(p))+'</b></div>'}).join("")+(m.length>=300?'<div class="mute">كمّل كتابة عشان النتايج تقل</div>':"")
 };
+})();
+</script>
+<script>
+/* ===== نسخة 38: سعر الشراء بالماوس على خانة السعر ===== */
+(function(){
+var t=document.createElement("div");
+t.id="buytip";
+t.style.cssText="display:none;position:fixed;z-index:80;pointer-events:none;background:var(--card);color:var(--ink);border:3px solid var(--accent);border-radius:16px;padding:14px 26px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)";
+document.body.appendChild(t);
+function hide(){t.style.display="none"}
+document.addEventListener("pointerover",function(e){
+  if(e.pointerType!=="mouse"||e.target.id!=="pr")return;
+  if(document.body.classList.contains("lock")&&!ld("ck_perm",{cust:1,cost:1}).cost)return;
+  var v=$("bc")?$("bc").value.trim():"",p=cur||(v?lookup(v):null);if(!p)return;
+  t.innerHTML='<div style="font-size:18px">سعر الشراء</div><div style="font-size:56px;font-weight:800">'+f(p.buy)+'</div>';
+  t.style.display="block";
+  var r=e.target.getBoundingClientRect(),y=r.top-t.offsetHeight-8;
+  t.style.top=(y<4?r.bottom+8:y)+"px";
+  t.style.left=Math.max(4,Math.min(innerWidth-t.offsetWidth-4,r.left+(r.width-t.offsetWidth)/2))+"px";
+});
+document.addEventListener("pointerout",function(e){if(e.target.id==="pr")hide()});
+document.addEventListener("keydown",hide,true);
 })();
 </script>
 </body>
