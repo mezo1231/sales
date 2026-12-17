@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=38,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=39,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1548,6 +1548,41 @@ document.addEventListener("pointerover",function(e){
 });
 document.addEventListener("pointerout",function(e){if(e.target.id==="pr")hide()});
 document.addEventListener("keydown",hide,true);
+})();
+</script>
+<script>
+/* ===== نسخة 39: فلاش وزوم ودقة أعلى للكاميرا (محرك القراءة زي ما هو) ===== */
+(function(){
+var box=document.createElement("div");
+box.id="camx";box.style.cssText="display:flex;flex-direction:column;align-items:center;gap:10px;width:90%;color:#fff";
+$("cam").insertBefore(box,$("vid").nextSibling);
+function controls(tr){
+  box.innerHTML="";
+  var c=tr.getCapabilities?tr.getCapabilities():{};
+  function set(o){return tr.applyConstraints({advanced:[o]})}
+  if(c.focusMode&&c.focusMode.indexOf("continuous")>=0)set({focusMode:"continuous"}).catch(function(){});
+  if(c.zoom&&c.zoom.max>c.zoom.min){
+    var l=document.createElement("label");l.textContent="🔍 زوم";l.style.cssText="width:100%;color:#fff;text-align:center";
+    var z=document.createElement("input");z.type="range";z.id="camz";z.min=c.zoom.min;z.max=c.zoom.max;z.step=c.zoom.step||0.1;z.value=tr.getSettings().zoom||c.zoom.min;z.style.width="100%";
+    z.oninput=function(){set({zoom:+z.value}).catch(function(){})};
+    l.appendChild(z);box.appendChild(l)
+  }
+  if(c.torch){
+    var b=document.createElement("button"),on=false;b.id="camf";b.textContent="🔦 شغّل الفلاش";
+    b.onclick=function(){set({torch:!on}).then(function(){on=!on;b.textContent=on?"🔦 اطفي الفلاش":"🔦 شغّل الفلاش"}).catch(function(){say("الفلاش مش متاح")})};
+    box.appendChild(b)
+  }
+}
+scan=async function(cb){
+  if(!("BarcodeDetector" in window)){say("المتصفح ده مش بيدعم قراءة الباركود بالكاميرا. جرب كروم على الأندرويد");return}
+  if(!navigator.mediaDevices){photoScan(cb);return}
+  var st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}})}catch(e){photoScan(cb);return}
+  var v=$("vid");v.srcObject=st;try{await v.play()}catch(e){}
+  $("cam").style.display="flex";
+  try{controls(st.getVideoTracks()[0])}catch(e){box.innerHTML=""}
+  var d=new BarcodeDetector();clearInterval(sc);
+  sc=setInterval(async function(){try{var r=await d.detect(v);if(r.length&&v.srcObject===st){var val=r[0].rawValue;stopScan();cb(val)}}catch(e){}},300)
+};
 })();
 </script>
 </body>
