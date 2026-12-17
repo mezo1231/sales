@@ -261,7 +261,7 @@ function drawPeople(k){
   L.forEach(function(x,i){h+='<div class="row"><div><b>'+esc(x.n)+'</b><div class="mute">'+esc(x.p||"")+'</div></div><button class="del" onclick="delPe(\''+k+'\','+i+')">حذف</button></div>'});
   $("main").innerHTML=h+"</div>"
 }
-function addPe(k){var n=$("xn").value.trim();if(!n){say("اكتب الاسم");return}var L=k=="cust"?C:S;L.push({n:n,p:$("xp").value.trim()});sv(k=="cust"?"c":"s",L);draw()}
+function addPe(k){var n=$("xn").value.trim();if(!n){say("اكتب الاسم");return}var L=k=="cust"?C:S;L.push({id:"n"+Date.now()+Math.floor(Math.random()*1e4),n:n,p:$("xp").value.trim()});sv(k=="cust"?"c":"s",L);draw()}
 function delPe(k,i){var L=k=="cust"?C:S;L.splice(i,1);sv(k=="cust"?"c":"s",L);draw()}
 function drawBak(){$("main").innerHTML='<div class="box"><h3>نسخة احتياطية</h3><p class="mute">بتحفظ كل بياناتك في ملف. اعملها كل أسبوع.</p><button class="main" onclick="bakNow()">تحميل نسخة احتياطية</button><br><br><div class="mute">استرجاع من ملف</div><input type="file" accept=".json" onchange="restore(this)"></div>'}
 function bakNow(){dl("backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({p:P,i:I,b:B,c:C,s:S,cfg:cfg}),"application/json")}
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=41,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=42,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1645,6 +1645,36 @@ var _db=drawBuy;drawBuy=function(){
   e.onblur=function(){setTimeout(function(){box.innerHTML=""},200)}
 };
 if(tab==="buy")draw()
+})();
+</script>
+<script>
+/* ===== نسخة 42: رقم مميز لكل عميل ومورد + الطباعة ورقة واحدة ===== */
+(function(){
+/* رقم ثابت من الاسم والتليفون، عشان كل الأجهزة تدّي نفس الرقم لنفس الشخص */
+function hs(s){var a=5381,b=52711;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);a=(a*33^c)>>>0;b=(b*31+c)>>>0}return a.toString(36)+b.toString(36)}
+function body(x){var c=Object.assign({},x);delete c.ut;delete c.id;return JSON.stringify(Object.keys(c).sort().map(function(k){return[k,c[k]]}))}
+function fix(k){
+  var L=ld(k,[]),seen={},out=[],ch=false;
+  L.forEach(function(x){
+    if(!x){ch=true;return}
+    if(x.id==null&&x.no==null){
+      var base="o"+hs((x.n||"")+"|"+(x.p||"")),id=base,j=2;
+      while(seen[id]&&body(seen[id])!==body(x))id=base+"-"+(j++);
+      x.id=id;ch=true
+    }
+    var key=String(x.id!=null?x.id:x.no);
+    if(seen[key]&&body(seen[key])===body(x)){ch=true;return}
+    seen[key]=x;out.push(x)
+  });
+  if(ch){if(k==="c")C=out;else S=out;sv(k,out)}
+  return ch
+}
+function all(){var a=fix("c"),b=fix("s");return a||b}
+all();
+setInterval(function(){var e=document.activeElement;if(e&&/INPUT|TEXTAREA|SELECT/.test(e.tagName))return;if(all()&&(tab==="cust"||tab==="supp"||tab==="buy"))draw()},4000);
+var css=document.createElement("style");
+css.textContent='@media print{body:has(#rcp) *:not(:has(#rcp)):not(#rcp):not(#rcp *){display:none!important}body:has(#rcp) *:has(#rcp){position:static!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important;height:auto!important}html:has(#rcp),body:has(#rcp){min-height:0!important;height:auto!important}body:has(#rcp) #rcp{position:static!important}}';
+document.head.appendChild(css);
 })();
 </script>
 </body>
