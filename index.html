@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=45,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=46,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1755,6 +1755,44 @@ var _a=act;act=function(n){
   }else if(bsel||typed){$("bp").focus();$("bp").select()}
   else say("مفيش أصناف في الفاتورة")
 };
+})();
+</script>
+<script>
+/* ===== نسخة 46: شاشة البيع — الإجمالي فوق، الأزرار عمود على اليمين، والأصناف بالعكس ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#topc .card{margin:0 0 8px;padding:8px 14px}#topc .card .n{font-size:2.3em;line-height:1.15}#topc .tot{padding:2px 0}'+
+'#srow{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}#srow #md{flex-direction:column;align-items:stretch;width:58px;flex:none;gap:6px}#srow #md button{flex:1;min-height:42px;padding:4px;min-width:0}'+
+'#ibx{flex:1;min-width:0;margin:0;padding:10px}#ibx .grid{grid-template-columns:.8fr 1fr 1fr;gap:6px;align-items:end}#ibx .grid input{padding:8px;height:46px;box-sizing:border-box;width:100%}#ibx .grid button.main{height:46px;padding:0;width:100%}';
+document.head.appendChild(css);
+function moveCard(){
+  var t=document.getElementById("topc"),c=document.querySelector("#cb .card");
+  if(t&&c)t.replaceChildren(c)
+}
+function fix(){
+  var m=document.getElementById("main"),md=document.getElementById("md");
+  if(!m||!md||document.getElementById("srow"))return;
+  var ibx=document.getElementById("bc").closest(".box"),mb=md.closest(".box");
+  var top=document.createElement("div");top.id="topc";m.prepend(top);
+  var row=document.createElement("div");row.id="srow";
+  ibx.parentNode.insertBefore(row,ibx);
+  row.appendChild(md);row.appendChild(ibx);if(mb&&mb!==ibx)mb.remove();
+  ibx.id="ibx";
+  var cam=ibx.querySelector('button[aria-label="كاميرا"]'),bc=document.getElementById("bc");
+  if(cam&&bc)bc.parentNode.insertBefore(cam,bc);
+  var gr=ibx.querySelector(".grid"),add=ibx.querySelector('button[onclick="addLine()"]');
+  if(gr&&add){gr.appendChild(add);ibx.querySelectorAll(":scope > br").forEach(function(x){x.remove()})}
+  moveCard()
+}
+new MutationObserver(fix).observe(document.getElementById("main"),{childList:true});
+var _u=upd;
+upd=function(){
+  _u();
+  var t=document.querySelector("#cb table.tb");
+  if(t&&t.tBodies[0]){var b=t.tBodies[0];[].slice.call(b.rows,1).reverse().forEach(function(r){b.appendChild(r)})}
+  moveCard()
+};
+if(tab==="sale"&&document.getElementById("md")){fix();upd()}
 })();
 </script>
 </body>
