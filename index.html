@@ -303,8 +303,8 @@ function upd(){
   if(sel>=cart.length)sel=cart.length-1;
   if(!cart.length)h+='<p class="mute">الفاتورة فاضية. اكتب اسم الصنف أو امسح الباركود.</p>';
   else{
-    h+='<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th></tr>';
-    cart.forEach(function(c,i){h+='<tr data-i="'+i+'"'+(i===sel?' class="sel"':"")+(c.sell<c.buy?' style="color:var(--bad);font-weight:700"':"")+' onclick="rowTap('+i+')"><td>'+(i+1)+"</td><td>"+esc(c.name)+"</td><td>"+c.qty+"</td><td>"+f(c.sell)+"</td></tr>"});
+    h+='<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>';
+    cart.forEach(function(c,i){h+='<tr data-i="'+i+'"'+(i===sel?' class="sel"':"")+(c.sell<c.buy?' style="color:var(--bad);font-weight:700"':"")+' onclick="rowTap('+i+')"><td>'+(i+1)+"</td><td>"+esc(c.name)+"</td><td>"+c.qty+"</td><td>"+f(c.sell)+"</td><td><b>"+f(c.qty*c.sell)+"</b></td></tr>"});
     h+='</table><div class="mute">دوس مرتين على السطر للتعديل</div>'
   }
   h+='<div class="card"><div>فاتورة رقم '+(SQ.s+1)+' · إجمالي الفاتورة</div><div class="n">'+f(t.net)+'</div><div>'+t.n+' صنف · '+t.k+' قطعة</div><div class="tot"><span>الربح: <b>'+pv(t.profit)+'</b></span><button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></div></div>';
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=44,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=45,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1731,6 +1731,31 @@ addEventListener("online",check);addEventListener("offline",show);setInterval(ch
 /* ===== نسخة 44: شيل سجل الأسعار من صفحة المشتريات (البيانات محفوظة) ===== */
 logBuy=function(){var e=$("blg");if(e)e.innerHTML=""};
 if(tab==="buy")draw();
+</script>
+<script>
+/* ===== نسخة 45: F6 في فاتورة الشرا على الفاتورة الحالية بس ===== */
+(function(){
+function lines(){var d=ld("pdraft",null);return d&&d.lines||[]}
+window.saveDraftPrice=function(i){
+  var d=ld("pdraft",null),v=parseFloat($("dlp").value);
+  if(!d||!d.lines[i])return;
+  if(!(v>=0)){say("اكتب السعر صح");return}
+  d.lines[i].price=v;sv("pdraft",d);
+  var t=document.querySelectorAll("#pdl tr")[i+1];if(t)t.cells[2].textContent=f(v);
+  panel("");$("bn").focus()
+};
+var _a=act;act=function(n){
+  if(n!==6||tab!=="buy")return _a.apply(this,arguments);
+  var L=lines(),typed=$("bn").value.trim(),i=-1;
+  [].forEach.call(document.querySelectorAll("#pdl tr"),function(t,k){if(t.style.outlineStyle==="solid")i=k-1});
+  if(i<0&&!bsel&&!typed)i=L.length-1;
+  if(L[i]){
+    panel('<h3>'+esc(L[i].name)+'</h3><div class="mute">سعر الشراء</div><input id="dlp" type="number" inputmode="decimal" step="any" value="'+esc(L[i].price)+'" onfocus="this.select()" onkeydown="if(event.key===\'Enter\'){event.preventDefault();saveDraftPrice('+i+')}else if(event.key===\'Escape\')panel(\'\')"><br><button class="main" onclick="saveDraftPrice('+i+')">تعديل السعر</button>');
+    setTimeout(function(){var e=$("dlp");if(e){e.focus();e.select()}},150)
+  }else if(bsel||typed){$("bp").focus();$("bp").select()}
+  else say("مفيش أصناف في الفاتورة")
+};
+})();
 </script>
 </body>
 </html>
