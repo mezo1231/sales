@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=46,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=50,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1321,14 +1321,21 @@ window.permOpen=function(){
   $("ov").style.display="block"
 };
 window.permSet=function(k,v){var c=ld("ck_perm",{cust:1,cost:1});c[k]=v?1:0;sv("ck_perm",c)};
+var lt=0;
 window.mgrAsk=function(){
-  $("mdl").innerHTML='<div class="mb"><b>باسورد المدير</b><input id="mgp" type="password"><button class="main" onclick="mgrIn()">دخول</button><button onclick="mgrNo()">إلغاء</button></div>';
-  $("mdl").style.display="flex";$("mgp").focus();
-  $("mgp").onkeydown=function(e){if(e.key==="Enter")mgrIn()}
+  var o=document.getElementById("mgq");if(o)o.remove();
+  var i=document.createElement("input");i.id="mgq";i.type="text";i.setAttribute("autocomplete","off");i.setAttribute("autocapitalize","off");i.setAttribute("autocorrect","off");i.spellcheck=false;
+  i.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;-webkit-text-security:disc";
+  var kill=function(){clearTimeout(i._t);if(i.parentNode)i.remove()};
+  var ok=function(){return hs(i.value)===ld("ck_mgr",null)};
+  i.oninput=function(){if(ok()){kill();mgrIn()}else if(i.value.length>30)i.value=""};
+  i.onkeydown=function(e){if(e.key==="Enter"){if(ok()){kill();mgrIn()}else{i.value="";say("غلط")}}};
+  i.onblur=function(){setTimeout(kill,150)};
+  document.body.appendChild(i);i.focus();i._t=setTimeout(kill,20000)
 };
-window.mgrNo=function(){$("mdl").style.display="none";$("mdl").innerHTML=""};
-window.mgrIn=function(){if(hs($("mgp").value)!==ld("ck_mgr",null)){say("الباسورد غلط");return}open=true;mgrNo();draw()};
-window.mgrLock=function(){open=false;showP=false;draw()};
+window.mgrNo=function(){var o=document.getElementById("mgq");if(o)o.remove()};
+window.mgrIn=function(){open=true;clearTimeout(lt);lt=setTimeout(function(){if(open)mgrLock()},20000);draw()};
+window.mgrLock=function(){clearTimeout(lt);open=false;showP=false;draw()};
 window.mgrSet=function(){var v=$("mgn").value;if(v&&v.length<4){say("4 حروف أو أرقام على الأقل");return}
   if(v){sv("ck_mgr",hs(v));open=true;say("اتحفظ الباسورد")}else{localStorage.removeItem("ck_mgr");say("اتلغى الباسورد")}$("mgn").value="";mark()};
 
@@ -1346,7 +1353,7 @@ drawHome=function(){
   m.querySelectorAll('button[onclick^="cloud"]').forEach(function(b){var p=b.parentNode;b.remove();if(!p.children.length)p.remove()});
   if(locked())m.querySelectorAll(".tile").forEach(function(t){var k=(t.getAttribute("onclick").match(/'(\w+)'/)||[])[1];if(k!=="sale"&&(k==="set"||!can(k)))t.remove()});
   if(!locked())m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="permOpen()">👤 صلاحيات الكاشير</button></div>');
-  if(ld("ck_mgr",null))m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="'+(open?'mgrLock()">🔒 قفل (وضع الكاشير)':'mgrAsk()" aria-label="دخول المدير">🔑')+'</button></div>')
+  if(ld("ck_mgr",null))m.insertAdjacentHTML("beforeend",'<div style="text-align:center;margin:12px"><button onclick="'+(open?'mgrLock()">🔒 قفل (وضع الكاشير)':'mgrAsk()" style="background:none;border:0;box-shadow:none;padding:10px 6px;font-weight:400"><span class="mute">اله السماء يعطينا النجاح ونحن عبيده نقوم ونبنه</span>')+'</button></div>')
 };
 
 /* ---- أزرار السعر: 1 و3 و س ---- */
@@ -1541,6 +1548,7 @@ t.style.cssText="display:none;position:fixed;z-index:80;pointer-events:none;back
 document.body.appendChild(t);
 function hide(){t.style.display="none"}
 document.addEventListener("pointerover",function(e){
+  return;
   if(e.pointerType!=="mouse"||e.target.id!=="pr")return;
   if(document.body.classList.contains("lock")&&!ld("ck_perm",{cust:1,cost:1}).cost)return;
   var v=$("bc")?$("bc").value.trim():"",p=cur||(v?lookup(v):null);if(!p)return;
@@ -1781,7 +1789,7 @@ function fix(){
   var cam=ibx.querySelector('button[aria-label="كاميرا"]'),bc=document.getElementById("bc");
   if(cam&&bc)bc.parentNode.insertBefore(cam,bc);
   var gr=ibx.querySelector(".grid"),add=ibx.querySelector('button[onclick="addLine()"]');
-  if(gr&&add){gr.appendChild(add);ibx.querySelectorAll(":scope > br").forEach(function(x){x.remove()})}
+  if(gr&&add){var w=document.createElement("div");w.id="addc";w.innerHTML='<div class="mute" id="bpl"></div>';w.appendChild(add);gr.appendChild(w);ibx.querySelectorAll(":scope > br").forEach(function(x){x.remove()})}
   moveCard()
 }
 new MutationObserver(fix).observe(document.getElementById("main"),{childList:true});
@@ -1793,6 +1801,51 @@ upd=function(){
   moveCard()
 };
 if(tab==="sale"&&document.getElementById("md")){fix();upd()}
+})();
+</script>
+<script>
+/* ===== نسخة 48: عرض كامل على الشاشة الكبيرة + أسهم فوق/تحت في اقتراحات البحث ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='@media (min-width:1000px){body{max-width:none}}.row.hl{outline:3px solid var(--accent);outline-offset:-3px;border-radius:10px;background:var(--bg)}';
+document.head.appendChild(css);
+var MAP={bc:"sg",bn:"bsg"};
+document.addEventListener("keydown",function(e){
+  var t=e.target,k=e.key,id=t&&MAP[t.id];
+  if(!id||e.ctrlKey||e.altKey||e.shiftKey)return;
+  var box=document.getElementById(id);if(!box)return;
+  var rows=[].slice.call(box.querySelectorAll(".row")),cur=-1;
+  rows.forEach(function(r,i){if(r.classList.contains("hl"))cur=i});
+  if(k==="ArrowDown"||k==="ArrowUp"){
+    if(!rows.length)return;
+    e.preventDefault();e.stopPropagation();
+    var n=k==="ArrowDown"?Math.min(cur+1,rows.length-1):cur-1;
+    rows.forEach(function(r){r.classList.remove("hl")});
+    if(n>=0){rows[n].classList.add("hl");rows[n].scrollIntoView({block:"nearest"})}
+  }else if(k==="Enter"&&cur>=0){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    rows[cur].click()
+  }
+},true);
+})();
+</script>
+<script>
+/* ===== نسخة 50: خط تقيل في كل البرنامج + سعر الشراء بالماوس على السعر، فوق زرار إضافة ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='@media screen{body *{font-weight:800!important;-webkit-text-stroke:.4px currentColor}::placeholder{font-weight:400!important;-webkit-text-stroke:0!important}svg *{-webkit-text-stroke:0!important}}'+
+'#addc{display:flex;flex-direction:column;justify-content:flex-end}#bpl{min-height:1.5em;white-space:nowrap}#addc button.main{height:46px;padding:0;width:100%}';
+document.head.appendChild(css);
+function show(on){
+  var e=document.getElementById("bpl");if(!e)return;
+  if(!on){e.textContent="";return}
+  if(document.body.classList.contains("lock")&&!ld("ck_perm",{cust:1,cost:1}).cost)return;
+  var bc=document.getElementById("bc"),v=bc?bc.value.trim():"",p=cur||(v?lookup(v):null);
+  e.textContent=p?"سعر الشراء "+f(p.buy):""
+}
+document.addEventListener("pointerover",function(e){if(e.pointerType==="mouse"&&e.target.id==="pr")show(true)});
+document.addEventListener("pointerout",function(e){if(e.target.id==="pr")show(false)});
+document.addEventListener("keydown",function(){show(false)},true);
 })();
 </script>
 </body>
