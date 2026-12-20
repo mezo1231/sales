@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=66,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=67,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2316,6 +2316,36 @@ var _d65=drawBuy;drawBuy=function(){
   var h='<button onclick="act(2)"><b>F2</b>حركة الصنف</button>';
   if(f1)f1.insertAdjacentHTML("afterend",h);else sc.insertAdjacentHTML("beforeend",h)
 };
+})();
+
+/* ===== نسخة 67: طباعة ثابتة، تصدير فواتير كامل، ترقيم يبدأ من 1 بعد المسح ===== */
+(function(){
+/* 1) الطباعة: زوم الشاشة (Ctrl+عجلة) ما يأثرش على الفاتورة المطبوعة */
+var st=document.createElement("style");
+st.textContent="@media print{html,body{zoom:1!important}}";
+document.head.appendChild(st);
+
+/* 2) تصدير فواتير البيع: كل فاتورة في بلوك */
+function dt(x){var d=new Date(x),p=function(n){return(n<10?"0":"")+n};
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())}
+function r2(n){return Math.round((+n||0)*100)/100}
+xs=function(){
+  if(!I.length){say("مفيش فواتير للتصدير");return}
+  var L=I.slice().sort(function(a,b){return(new Date(a.date)-new Date(b.date))||((+a.no||0)-(+b.no||0))}),rows=[];
+  L.forEach(function(v,k){
+    if(k)rows.push([],[]);
+    rows.push([dt(v.date),r2(v.net),"فاتورة رقم "+(v.no||""),ML(v.mode),"الربح",r2(v.profit)]);
+    rows.push(["#","الصنف","الكمية","السعر","الإجمالي"]);
+    (v.items||[]).forEach(function(x,i){rows.push([i+1,x.name,x.qty,r2(x.sell),r2(x.sell*x.qty)])});
+    rows.push(["الإجمالي","","","",r2(v.net)])
+  });
+  dl("sales.csv",csv(rows))
+};
+
+/* 3) الترقيم: رقم الفاتورة الجاية = أكبر رقم موجود + 1 (فبعد المسح يبدأ من 1) */
+function fixSQ(){var m=0;I.forEach(function(x){m=Math.max(m,+x.no||0)});SQ.s=m}
+var _save=save;save=function(s){fixSQ();_save(s)};
+wipe=function(){xs();I=[];sv("i",I);SQ.s=0;sv("sq",SQ);confirmDel=0;say("تم مسح فواتير البيع، والترقيم هيبدأ من 1");draw()};
 })();
 </script>
 </body>
