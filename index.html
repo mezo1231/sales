@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=70,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=71,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2358,8 +2358,11 @@ st.textContent=
 '#main,#main>*{min-width:0;max-width:100%;box-sizing:border-box}'+
 '#main .box:has(.tb):not(#rcp){overflow-x:auto}'+
 '.tb:not(#rcp .tb){width:100%}'+
-'.tb:not(#rcp .tb) th,.tb:not(#rcp .tb) td{padding:8px 4px;font-size:.85em;white-space:nowrap}'+
+'.tb:not(#rcp .tb) th,.tb:not(#rcp .tb) td{padding:8px 3px;font-size:min(.85em,20px);white-space:nowrap}'+
 '.tb:not(#rcp .tb) th:nth-child(2),.tb:not(#rcp .tb) td:nth-child(2){white-space:normal;overflow-wrap:anywhere}'+
+'.tb:not(#rcp .tb):has(th:nth-child(5)){table-layout:fixed}'+
+'.tb:not(#rcp .tb):has(th:nth-child(5)) th,.tb:not(#rcp .tb):has(th:nth-child(5)) td{white-space:normal;overflow-wrap:anywhere}'+
+'.tb:not(#rcp .tb):has(th:nth-child(5)) th:nth-child(1){width:9%}.tb:not(#rcp .tb):has(th:nth-child(5)) th:nth-child(3){width:14%}.tb:not(#rcp .tb):has(th:nth-child(5)) th:nth-child(4){width:22%}.tb:not(#rcp .tb):has(th:nth-child(5)) th:nth-child(5){width:23%}'+
 '#topc .card .n{white-space:nowrap}'+
 '#dgv{display:block}}'+
 '#dgv{display:none;font-size:12px;color:var(--mute);text-align:center;direction:ltr;padding:6px 4px;word-break:break-all}'+
@@ -2483,6 +2486,92 @@ var _e69=editP;editP=window.editP=function(id){
         setTimeout(function(){var x=document.getElementById("bc")||document.getElementById("bn");if(x)x.focus()},100)
       }
     }
+  }
+};
+})();
+
+/* ===== نسخة 71: تصدير فواتير البيع بملف Excel حقيقي بخط كبير ===== */
+(function(){
+var CT=null;
+function crc(b){
+  if(!CT){CT=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CT[n]=c>>>0}}
+  var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0
+}
+function zip(files){
+  var enc=new TextEncoder(),parts=[],cd=[],off=0,cds=0;
+  files.forEach(function(f){
+    var nb=enc.encode(f.n),d=enc.encode(f.t),cr=crc(d),sz=d.length;
+    var lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,0,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,cr,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nb.length,true);lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer),nb,d);
+    var ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,0,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,cr,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nb.length,true);ch.setUint32(42,off,true);
+    cd.push(new Uint8Array(ch.buffer),nb);cds+=46+nb.length;off+=30+nb.length+sz
+  });
+  var e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cds,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cd,[new Uint8Array(e.buffer)]),{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})
+}
+function esc2(x){return String(x==null?"":x).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function colL(i){return String.fromCharCode(65+i)}
+function sheet(rows){
+  var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="18" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="16" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/></cols><sheetData>';
+  rows.forEach(function(r,ri){
+    if(!r.v.length)return;
+    x+='<row r="'+(ri+1)+'" ht="'+(r.h||26)+'" customHeight="1">';
+    r.v.forEach(function(v,ci){
+      var st=r.s[ci],ref=colL(ci)+(ri+1);
+      if(typeof v==="number")x+='<c r="'+ref+'" s="'+st+'"><v>'+v+'</v></c>';
+      else x+='<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+esc2(v)+'</t></is></c>'
+    });
+    x+='</row>'
+  });
+  return x+'</sheetData></worksheet>'
+}
+var STY='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+'<fonts count="3"><font><sz val="16"/><name val="Arial"/></font><font><b/><sz val="16"/><name val="Arial"/></font><font><b/><sz val="18"/><name val="Arial"/></font></fonts>'+
+'<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9EAD3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFEFEF"/></patternFill></fill></fills>'+
+'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF999999"/></left><right style="thin"><color rgb="FF999999"/></right><top style="thin"><color rgb="FF999999"/></top><bottom style="thin"><color rgb="FF999999"/></bottom><diagonal/></border></borders>'+
+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+'<cellXfs count="6">'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+'<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+'<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>'+
+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+function makeXlsx(rows){
+  var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zip([
+    {n:"[Content_Types].xml",t:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {n:"_rels/.rels",t:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {n:"xl/workbook.xml",t:H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sales" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {n:"xl/_rels/workbook.xml.rels",t:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {n:"xl/styles.xml",t:STY},
+    {n:"xl/worksheets/sheet1.xml",t:sheet(rows)}
+  ])
+}
+function dt2(x){var d=new Date(x),p=function(n){return(n<10?"0":"")+n};
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())}
+function r2(n){return Math.round((+n||0)*100)/100}
+xs=function(){
+  if(!I.length){say("مفيش فواتير للتصدير");return}
+  var L=I.slice().sort(function(a,b){return(new Date(a.date)-new Date(b.date))||((+a.no||0)-(+b.no||0))}),rows=[];
+  L.forEach(function(v,k){
+    if(k){rows.push({v:[]});rows.push({v:[]})}
+    rows.push({v:[dt2(v.date),r2(v.net),"فاتورة رقم "+(v.no||""),ML(v.mode),"الربح",r2(v.profit)],s:[1,1,1,1,1,1],h:30});
+    rows.push({v:["#","الصنف","الكمية","السعر","الإجمالي"],s:[2,2,2,2,2]});
+    (v.items||[]).forEach(function(x,i){rows.push({v:[i+1,x.name,x.qty,r2(x.sell),r2(x.sell*x.qty)],s:[3,5,3,3,3]})});
+    rows.push({v:["الإجمالي","","","",r2(v.net)],s:[4,4,4,4,4]})
+  });
+  try{
+    var bl=makeXlsx(rows),a=document.createElement("a");
+    a.href=URL.createObjectURL(bl);a.download="sales.xlsx";document.body.appendChild(a);a.click();a.remove();say("تم التصدير")
+  }catch(e){
+    dl("sales.csv",csv(rows.map(function(r){return r.v})))
   }
 };
 })();
