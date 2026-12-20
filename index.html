@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=60,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=61,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2122,6 +2122,64 @@ var _a6=act;act=function(n){
 var css=document.createElement("style");
 css.textContent='body.noeye .sl{display:none}#rcp:has(#pe_w) .tot b{font-size:1.5em}';
 document.head.appendChild(css);
+})();
+
+/* ===== نسخة 61: تأكيد F8، أصناف الفاتورة القديمة في إكمال المشتريات، تعديل المورد، الصنف الخسران وهو متظلل، أرقام نافذة الأسعار شمال ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#rcp:has(#pe_w) input{text-align:left;direction:ltr}tr.sel[style*="--bad"] td{background:#c62828;color:#fff}#pold{margin-top:10px}#poldt{opacity:.8}';
+document.head.appendChild(css);
+
+/* F8: تأكيد قبل حذف السطر */
+var _a7=act;act=function(n){
+  if(n===8&&tab==="sale"&&cart.length&&!window._d8){
+    var c=cart[lineIdx()];
+    askBox('<b>حذف السطر؟</b><div class="mute">'+esc(c.name)+' × '+c.qty+'</div>',[["أيوه، احذف",function(){window._d8=true;try{act(8)}finally{window._d8=false}},"del"],["إلغاء",function(){}]]);
+    var b=$("mdl").querySelector("button");if(b)b.focus();
+    return
+  }
+  return _a7.apply(this,arguments)
+};
+
+/* إكمال فاتورة مشتريات: عرض الأصناف القديمة (للعرض بس) تحت الأصناف الجديدة */
+var _d61=drawBuy;drawBuy=function(){
+  _d61();
+  var d=dr();if(!d.cont)return;
+  var t=$("ptb");if(!t)return;
+  var old=B.filter(function(x){return x.inv==d.cont.inv}).reverse();
+  if(!old.length)return;
+  t.insertAdjacentHTML("beforeend",'<div id="pold"><div class="mute">أصناف الفاتورة المحفوظة ('+old.length+') · للعرض بس</div><table class="tb" id="poldt"><tr><th>#</th><th>الصنف</th><th>السعر</th></tr>'+old.map(function(x,i){return'<tr><td>'+(old.length-i)+'</td><td>'+esc(x.name)+'</td><td>'+f(x.price)+'</td></tr>'}).join("")+'</table></div>')
+};
+
+/* تعديل اسم المورد وتليفونه */
+var _dp61=drawPeople;drawPeople=function(k){
+  _dp61(k);if(k!=="supp")return;
+  [].forEach.call($("main").querySelectorAll(".row .del"),function(b){
+    var m=/delPe\('supp',(\d+)\)/.exec(b.getAttribute("onclick")||"");
+    if(m)b.insertAdjacentHTML("beforebegin",'<button onclick="renSupp('+m[1]+')">✎</button> ')
+  })
+};
+window.renSupp=function(i){
+  var x=S[i];if(!x)return;
+  $("mdl").innerHTML='<div class="mb"><div><b>تعديل المورد</b></div><input id="rsn" value="'+esc(x.n)+'" placeholder="الاسم"><input id="rsp" type="tel" value="'+esc(x.p||"")+'" placeholder="التليفون (اختياري)"><button class="main" onclick="renSave('+i+')">حفظ</button><button onclick="renClose()">إلغاء</button></div>';
+  $("mdl").style.display="flex";
+  setTimeout(function(){var e=$("rsn");if(e){e.focus();e.select()}},100)
+};
+window.renClose=function(){$("mdl").style.display="none";$("mdl").innerHTML=""};
+window.renSave=function(i){
+  var x=S[i];if(!x)return;
+  var n=$("rsn").value.trim(),ph=$("rsp").value.trim();
+  if(!n){say("اكتب الاسم");return}
+  if(S.some(function(y,j){return j!==i&&y.n===n})){say("فيه مورد بنفس الاسم");return}
+  var old=x.n;x.n=n;x.p=ph;sv("s",S);
+  if(old!==n){
+    var ch=false;B.forEach(function(b){if(b.supp===old){b.supp=n;ch=true}});
+    if(ch)sv("b",B);
+    var d=ld("pdraft",null);
+    if(d){if(d.supp===old)d.supp=n;if(d.cont&&d.cont.supp===old)d.cont.supp=n;sv("pdraft",d)}
+  }
+  renClose();draw();say("اتعدّل المورد")
+};
 })();
 </script>
 </body>
