@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=71,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=73,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1724,14 +1724,14 @@ var _a=act;act=function(n){
   return _a.apply(this,arguments)
 };
 var s=document.createElement("div");s.id="net";
-s.style.cssText="position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:70;pointer-events:none;padding:4px 12px;border-radius:20px;font-size:.65em;color:#fff";
+s.style.cssText="position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:70;pointer-events:none;width:14px;height:14px;padding:0;border-radius:50%;opacity:.55;border:1px solid rgba(255,255,255,.8)";
 document.body.appendChild(s);
 var css=document.createElement("style");css.textContent="@media print{#net{display:none!important}}";document.head.appendChild(css);
 var up=false,busy=false;
 function show(){
   var off=!navigator.onLine;
-  s.textContent=off?"📴 شغال من غير نت":up?"⬆ جاري الرفع…":"🟢 النت شغال";
-  s.style.background=off?"#b91c1c":up?"#b45309":"#15803d"
+  s.textContent="";s.setAttribute("aria-label",off?"شغال من غير نت":up?"جاري الرفع":"النت شغال");
+  s.style.background=off?"#dc2626":up?"#f59e0b":"#16a34a"
 }
 function check(){
   show();
@@ -2554,16 +2554,17 @@ function makeXlsx(rows){
     {n:"xl/worksheets/sheet1.xml",t:sheet(rows)}
   ])
 }
-function dt2(x){var d=new Date(x),p=function(n){return(n<10?"0":"")+n};
-  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())}
+function dt2(x){var d=new Date(x),h=d.getHours(),m=d.getMinutes(),ap=h<12?"ص":"م",h12=h%12||12;
+  var p=function(n){return(n<10?"0":"")+n};
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+h12+":"+p(m)+" "+ap}
 function r2(n){return Math.round((+n||0)*100)/100}
 xs=function(){
   if(!I.length){say("مفيش فواتير للتصدير");return}
   var L=I.slice().sort(function(a,b){return(new Date(a.date)-new Date(b.date))||((+a.no||0)-(+b.no||0))}),rows=[];
   L.forEach(function(v,k){
     if(k){rows.push({v:[]});rows.push({v:[]})}
-    rows.push({v:[dt2(v.date),r2(v.net),"فاتورة رقم "+(v.no||""),ML(v.mode),"الربح",r2(v.profit)],s:[1,1,1,1,1,1],h:30});
-    rows.push({v:["#","الصنف","الكمية","السعر","الإجمالي"],s:[2,2,2,2,2]});
+    rows.push({v:[dt2(v.date),r2(v.net),"فاتورة رقم "+(v.no||""),ML(v.mode),""],s:[1,1,1,1,1],h:30});
+    rows.push({v:["عدد الأصناف: "+(v.items||[]).length,"الصنف","الكمية","السعر","الإجمالي"],s:[2,2,2,2,2]});
     (v.items||[]).forEach(function(x,i){rows.push({v:[i+1,x.name,x.qty,r2(x.sell),r2(x.sell*x.qty)],s:[3,5,3,3,3]})});
     rows.push({v:["الإجمالي","","","",r2(v.net)],s:[4,4,4,4,4]})
   });
@@ -2574,6 +2575,15 @@ xs=function(){
     dl("sales.csv",csv(rows.map(function(r){return r.v})))
   }
 };
+})();
+
+/* ===== نسخة 73: زرار الكاميرا جنب خانة الصنف في الموبايل بس ===== */
+(function(){
+var mob=/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+if(mob)document.documentElement.classList.add("mob");
+var st=document.createElement("style");
+st.textContent='html:not(.mob) button[aria-label="كاميرا"]{display:none!important}';
+document.head.appendChild(st);
 })();
 </script>
 </body>
