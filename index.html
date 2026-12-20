@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=64,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=66,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2023,17 +2023,25 @@ window.openBuyInv=function(inv){
   $("ov").innerHTML='<div class="box"><div class="mute">'+dt(b0.date)+(b0.supp?" | "+esc(b0.supp):"")+'</div><h3>فاتورة مشتريات رقم '+(b0.pno||"")+'</h3><table class="tb"><tr><th>#</th><th>الصنف</th><th>السعر</th></tr>'+g.map(function(b,i){return"<tr><td>"+(i+1)+"</td><td>"+esc(b.name)+"</td><td>"+f(b.price)+"</td></tr>"}).join("")+'</table><br><button onclick="closeOv()">رجوع</button></div>';
   $("ov").style.display="block";$("ov").scrollTop=0
 };
+function mvT(){
+  if(tab!=="buy")return target();
+  var p=buyTarget();if(p)return p;
+  var d=dr(),L=d.lines,ix=-1,R=document.querySelectorAll("#pdl tr");
+  [].forEach.call(R,function(t,k){if(t.style.outlineStyle==="solid")ix=(R.length-1)-k});
+  var l=L[ix]||L[L.length-1];
+  return(l&&P.find(function(x){return x.id==l.pid}))||null
+}
 function openMove(){
-  var q=target();if(!q){say("اكتب اسم الصنف أو الباركود الأول");return}
+  var q=mvT();if(!q){say("اكتب اسم الصنف أو الباركود الأول");return}
   var sales=[],sq=0;
   I.forEach(function(v){var qty=0,sell=0,hit=false;v.items.forEach(function(x){if(x.id==q.id){qty+=x.qty;sell=x.sell;hit=true}});if(hit){sales.push({v:v,qty:qty,sell:sell});sq+=qty}});
   sales.sort(function(a,b){return new Date(b.v.date)-new Date(a.v.date)});
   var cb=canBuy(),buys=cb?B.filter(function(b){return b.pid==q.id}).sort(function(a,b){return new Date(b.date)-new Date(a.date)}):[];
   MV={sales:sales,buys:buys};
-  panel('<h3>حركة '+esc(q.name)+'</h3><div class="flex" style="margin-bottom:10px"><div class="box" style="flex:1;padding:8px;text-align:center"><div class="mute">اتباع</div><b style="font-size:1.1em">'+sales.length+' مرة</b><div class="mute">'+sq+' قطعة</div></div>'+(cb?'<div class="box" style="flex:1;padding:8px;text-align:center"><div class="mute">اشتري</div><b style="font-size:1.1em">'+buys.length+' مرة</b><div class="mute">آخر سعر '+f(q.buy)+'</div></div>':"")+'</div><div class="flex" style="margin-bottom:8px"><button id="mvs" class="main" style="flex:1" onclick="mvTab(0)">المبيعات</button>'+(cb?'<button id="mvb" style="flex:1" onclick="mvTab(1)">المشتريات</button>':"")+'</div><div id="mvl"></div><div class="mute" style="margin-top:8px">دوس على السطر (أو كليك يمين) لفتح الفاتورة. من الأحدث للأقدم.</div>');
+  panel('<h3>'+esc(q.name)+'</h3><div class="flex" style="margin-bottom:8px"><button id="mvs" class="main" style="flex:1" onclick="mvTab(0)">المبيعات</button>'+(cb?'<button id="mvb" style="flex:1" onclick="mvTab(1)">المشتريات</button>':"")+'</div><div id="mvl"></div><div class="mute" style="margin-top:8px">دوس على السطر (أو كليك يمين) لفتح الفاتورة. من الأحدث للأقدم.</div>');
   mvTab(0)
 }
-var _a5=act;act=function(n){if(n===2&&tab==="sale"){openMove();return}return _a5.apply(this,arguments)};
+var _a5=act;act=function(n){if(n===2&&(tab==="sale"||tab==="buy")){openMove();return}return _a5.apply(this,arguments)};
 })();
 </script>
 <script>
@@ -2295,6 +2303,18 @@ var _eye=eye,eyeT=0;eye=function(){
     if(tab==="sale")upd();
     else{var a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))draw()}
   },5000)
+};
+})();
+
+/* ===== نسخة 65: زرار اف 2 (حركة الصنف) في فاتورة المشتريات ===== */
+(function(){
+var _d65=drawBuy;drawBuy=function(){
+  _d65();
+  var sc=$("main").querySelector(".sc");
+  if(!sc||sc.querySelector('[onclick="act(2)"]'))return;
+  var f1=sc.querySelector("button");
+  var h='<button onclick="act(2)"><b>F2</b>حركة الصنف</button>';
+  if(f1)f1.insertAdjacentHTML("afterend",h);else sc.insertAdjacentHTML("beforeend",h)
 };
 })();
 </script>
