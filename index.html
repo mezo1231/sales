@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=74,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=75,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2617,6 +2617,108 @@ function doClean(){
 }
 var _db=delBox;
 delBox=function(){return _db()+'<div class="box"><h3>تنظيف السحابة</h3><p class="mute">بعد المسح وبعد ما كل الأجهزة تتحدّث: بيمسح علامات الفواتير الفاضية من السحابة نهائي.</p><button onclick="cleanTomb()">تنظيف نهائي للسحابة</button></div>'};
+})();
+/* ===== نسخة 75: صوت في صفحة المشتريات: "غيّر سعر بنادول لـ 45" بيضيف سطر في فاتورة المشتريات بعد تأكيدك ===== */
+(function(){
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var U={"صفر":0,"واحد":1,"واحده":1,"اتنين":2,"اثنين":2,"تنين":2,"تلاته":3,"ثلاثه":3,"تلات":3,"اربعه":4,"اربع":4,"خمسه":5,"خمس":5,"سته":6,"ست":6,"سبعه":7,"سبع":7,"تمانيه":8,"ثمانيه":8,"تمان":8,"تسعه":9,"تسع":9,"عشره":10,"احداشر":11,"اتناشر":12,"تلتاشر":13,"اربعتاشر":14,"خمستاشر":15,"ستاشر":16,"سبعتاشر":17,"تمنتاشر":18,"تسعتاشر":19,"عشرين":20,"تلاتين":30,"ثلاثين":30,"اربعين":40,"خمسين":50,"ستين":60,"سبعين":70,"تمانين":80,"ثمانين":80,"تسعين":90,"ميه":100,"مايه":100,"مائه":100,"ميتين":200,"مائتين":200,"تلتميه":300,"تلاتميه":300,"ثلاثمائه":300,"ربعميه":400,"اربعميه":400,"خمسميه":500,"خمسمائه":500,"ستميه":600,"سبعميه":700,"تمنميه":800,"تسعميه":900};
+var CMD={"غير":1,"عدل":1,"سعر":1,"اسعار":1,"السعر":1,"الشراء":1,"شراء":1,"التكلفه":1,"تكلفه":1,"ل":1,"لي":1,"الي":1,"بقي":1,"يبقي":1,"خلي":1,"خليه":1,"جنيه":1,"ب":1,"بسعر":1,"علي":1,"قيمه":1,"و":1};
+function nzz(s){s=(typeof nz==="function"?nz(s):String(s||"").toLowerCase());return s.replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-1632)}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-1776)}).replace(/٫/g,".").replace(/[\u064B-\u0652]/g,"")}
+function strip(t){return t.length>3&&t.indexOf("ال")===0?t.slice(2):t}
+function wordsNum(tk){
+  var best=null,i=0;
+  while(i<tk.length){
+    var j=i,ok=false;
+    while(j<tk.length&&(tk[j] in U||tk[j]==="الف"||tk[j]==="الفين"||tk[j]==="نص"||tk[j]==="نصف"||(tk[j].charAt(0)==="و"&&(tk[j].slice(1) in U||tk[j].slice(1)==="نص"||tk[j].slice(1)==="الف"))||(tk[j]==="و"&&ok))){ok=true;j++}
+    if(ok){while(j>i&&tk[j-1]==="و")j--;best={a:i,b:j}}
+    i=j>i?j:i+1
+  }
+  if(!best)return null;
+  var acc=0,ch=0;
+  for(var k=best.a;k<best.b;k++){
+    var t=tk[k];if(t==="و")continue;
+    if(!(t in U)&&t!=="الف"&&t!=="الفين"&&t!=="نص"&&t!=="نصف"&&t.charAt(0)==="و")t=t.slice(1);
+    if(t==="الف"){acc+=(ch||1)*1000;ch=0}else if(t==="الفين"){acc+=2000;ch=0}else if(t==="نص"||t==="نصف")ch+=.5;else ch+=U[t]
+  }
+  return{v:acc+ch,a:best.a,b:best.b}
+}
+function parse(text){
+  var s=nzz(text).replace(/(\d)([^\d.\s])/g,"$1 $2").replace(/([^\d.\s])(\d)/g,"$1 $2");
+  var tk=s.replace(/[^\u0600-\u06FFa-z0-9.\s]/g," ").split(/\s+/).filter(Boolean),t2=[];
+  tk.forEach(function(t){
+    var c=t.charAt(0),r=t.slice(1);
+    if((c==="ل"||c==="ب")&&(r in U||r==="الف"||r==="الفين"||r==="نص"||r==="نصف"))t2.push(c,r);else t2.push(t)
+  });
+  tk=t2;
+  var ld2=-1;
+  tk.forEach(function(t,i){if(/^\d+(?:\.\d+)?$/.test(t))ld2=i});
+  var w=wordsNum(tk),price=NaN;
+  if(w&&(ld2<0||w.a>ld2)){price=w.v;tk=tk.slice(0,w.a).concat(tk.slice(w.b))}
+  else if(ld2>=0){price=parseFloat(tk[ld2]);tk.splice(ld2,1)}
+  var nt=tk.filter(function(t){return!CMD[t]}).map(strip).filter(Boolean);
+  return{price:price,tokens:nt,name:nt.join(" ")}
+}
+function cands(tokens){
+  if(!tokens.length)return[];
+  var a=P.filter(function(p){var n=nzz(p.name);return tokens.every(function(t){return n.indexOf(t)>-1})});
+  var ex=a.filter(function(p){return nzz(p.name).split(/\s+/).map(strip).join(" ")===tokens.join(" ")});
+  if(ex.length===1)return ex;
+  return a.slice(0,200)
+}
+function allowed(){
+  if(!document.body.classList.contains("lock"))return true;
+  var pc=ld("ck_perm",{cust:1,cost:1});return!!(pc&&(pc.cost||pc.buy))
+}
+function bar(t){var e=document.getElementById("vmb");if(!t){if(e)e.remove();return}if(!e){e=document.createElement("div");e.id="vmb";e.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99998;background:#2563eb;color:#fff;padding:12px;text-align:center;direction:rtl;font-size:.8em";document.body.appendChild(e)}e.textContent=t}
+function confirmP(p,price){
+  var w="";
+  if(p.buy>0&&Math.abs(price-p.buy)/p.buy>.5)w+='<div class="bad">⚠ الفرق كبير عن السعر الحالي. اتأكد من الرقم.</div>';
+  if(p.sell>0&&price>p.sell)w+='<div class="bad">⚠ سعر الشراء أعلى من سعر القطاعي ('+f(p.sell)+')</div>';
+  askBox('<b>'+esc(p.name)+'</b><div class="mute">سعر الشراء</div><div style="font-size:1.3em;margin:6px 0">'+f(p.buy)+' ← <b>'+f(price)+'</b></div>'+w+'<div class="mute">هيتضاف سطر في فاتورة المشتريات، والسعر بيتغير لما تحفظ الفاتورة.</div>',
+  [["تأكيد وإضافة للفاتورة",function(){add(p,price)},"main"],["إلغاء",null]])
+}
+function add(p,price){
+  var bn=document.getElementById("bn"),bp=document.getElementById("bp");
+  if(!bn||!bp){say("افتح صفحة المشتريات");return}
+  bsel=p;bn.value=p.name;bp.value=price;addB();
+  say("اتضاف سطر "+p.name+" بسعر "+price+". دوس حفظ الفاتورة")
+}
+function handle(text){
+  var r=parse(text);
+  if(!(r.price>0)){say("ما فهمتش السعر. سمعت: "+text);return}
+  if(!r.tokens.length){say("ما فهمتش اسم الصنف. سمعت: "+text);return}
+  var c=cands(r.tokens);
+  if(!c.length){say("ملقيتش صنف: "+r.name);return}
+  if(c.length===1){confirmP(c[0],r.price);return}
+  var bs=c.slice(0,6).map(function(p){return[esc(p.name)+" ("+f(p.buy)+")",function(){confirmP(p,r.price)}]});
+  bs.push(["إلغاء",null]);
+  askBox('<b>أنهي صنف؟</b><div class="mute">السعر الجديد: '+f(r.price)+'</div>',bs)
+}
+var rec=null;
+window.voiceBuy=function(){
+  if(!allowed()){say("يا رب");return}
+  if(rec){try{rec.stop()}catch(e){}return}
+  if(!navigator.onLine){say("لازم يكون فيه نت");return}
+  var r=new SR();rec=r;r.lang="ar-EG";r.interimResults=false;r.maxAlternatives=1;r.continuous=false;
+  var got=false;
+  r.onresult=function(e){got=true;var t=e.results[0]&&e.results[0][0]?e.results[0][0].transcript:"";bar("");handle(t)};
+  r.onerror=function(e){var c=e&&e.error;got=true;bar("");say(c==="no-speech"?"ما سمعتش حاجة":c==="not-allowed"||c==="service-not-allowed"?"اسمح للميكروفون من إعدادات الموقع":c==="network"?"محتاج نت":"الصوت فشل: "+c)};
+  r.onend=function(){rec=null;bar("");if(!got)say("ما سمعتش حاجة")};
+  bar("🎤 سامعك... قول: غيّر سعر (اسم الصنف) لـ (السعر)");
+  try{r.start()}catch(e){rec=null;bar("");say("الصوت مش شغال دلوقتي")}
+};
+window.voiceBuyParse=parse;
+function vmic(){
+  if(!SR||typeof tab==="undefined"||tab!=="buy")return;
+  var bn=document.getElementById("bn");if(!bn||document.getElementById("vmic"))return;
+  var row=bn.parentElement,cam=row&&row.querySelector('button[aria-label="كاميرا"]'),b=document.createElement("button");
+  b.id="vmic";b.type="button";b.textContent="🎤";b.setAttribute("aria-label","صوت");
+  if(cam){b.className=cam.className;b.style.cssText=cam.style.cssText}
+  b.onclick=function(){voiceBuy()};
+  bn.insertAdjacentElement("afterend",b)
+}
+var _d75=draw;draw=function(){_d75();try{vmic()}catch(e){}};
+try{vmic()}catch(e){}
 })();
 </script>
 </body>
