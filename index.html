@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=75,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=76,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2618,7 +2618,7 @@ function doClean(){
 var _db=delBox;
 delBox=function(){return _db()+'<div class="box"><h3>تنظيف السحابة</h3><p class="mute">بعد المسح وبعد ما كل الأجهزة تتحدّث: بيمسح علامات الفواتير الفاضية من السحابة نهائي.</p><button onclick="cleanTomb()">تنظيف نهائي للسحابة</button></div>'};
 })();
-/* ===== نسخة 75: صوت في صفحة المشتريات: "غيّر سعر بنادول لـ 45" بيضيف سطر في فاتورة المشتريات بعد تأكيدك ===== */
+/* ===== نسخة 75 و76: صوت في المشتريات ("غيّر سعر بنادول لـ 45") وفي البيع ("24 جليسوليد") ===== */
 (function(){
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var U={"صفر":0,"واحد":1,"واحده":1,"اتنين":2,"اثنين":2,"تنين":2,"تلاته":3,"ثلاثه":3,"تلات":3,"اربعه":4,"اربع":4,"خمسه":5,"خمس":5,"سته":6,"ست":6,"سبعه":7,"سبع":7,"تمانيه":8,"ثمانيه":8,"تمان":8,"تسعه":9,"تسع":9,"عشره":10,"احداشر":11,"اتناشر":12,"تلتاشر":13,"اربعتاشر":14,"خمستاشر":15,"ستاشر":16,"سبعتاشر":17,"تمنتاشر":18,"تسعتاشر":19,"عشرين":20,"تلاتين":30,"ثلاثين":30,"اربعين":40,"خمسين":50,"ستين":60,"سبعين":70,"تمانين":80,"ثمانين":80,"تسعين":90,"ميه":100,"مايه":100,"مائه":100,"ميتين":200,"مائتين":200,"تلتميه":300,"تلاتميه":300,"ثلاثمائه":300,"ربعميه":400,"اربعميه":400,"خمسميه":500,"خمسمائه":500,"ستميه":600,"سبعميه":700,"تمنميه":800,"تسعميه":900};
@@ -2695,26 +2695,75 @@ function handle(text){
   askBox('<b>أنهي صنف؟</b><div class="mute">السعر الجديد: '+f(r.price)+'</div>',bs)
 }
 var rec=null;
-window.voiceBuy=function(){
-  if(!allowed()){say("يا رب");return}
+function listen(prompt,cb){
   if(rec){try{rec.stop()}catch(e){}return}
   if(!navigator.onLine){say("لازم يكون فيه نت");return}
   var r=new SR();rec=r;r.lang="ar-EG";r.interimResults=false;r.maxAlternatives=1;r.continuous=false;
   var got=false;
-  r.onresult=function(e){got=true;var t=e.results[0]&&e.results[0][0]?e.results[0][0].transcript:"";bar("");handle(t)};
+  r.onresult=function(e){got=true;var t=e.results[0]&&e.results[0][0]?e.results[0][0].transcript:"";bar("");cb(t)};
   r.onerror=function(e){var c=e&&e.error;got=true;bar("");say(c==="no-speech"?"ما سمعتش حاجة":c==="not-allowed"||c==="service-not-allowed"?"اسمح للميكروفون من إعدادات الموقع":c==="network"?"محتاج نت":"الصوت فشل: "+c)};
   r.onend=function(){rec=null;bar("");if(!got)say("ما سمعتش حاجة")};
-  bar("🎤 سامعك... قول: غيّر سعر (اسم الصنف) لـ (السعر)");
+  bar(prompt);
   try{r.start()}catch(e){rec=null;bar("");say("الصوت مش شغال دلوقتي")}
+}
+window.voiceBuy=function(){
+  if(!allowed()){say("يا رب");return}
+  listen("🎤 سامعك... قول: غيّر سعر (اسم الصنف) لـ (السعر)",handle)
 };
-window.voiceBuyParse=parse;
+/* البيع: "24 جليسوليد" بيحط الصنف والعدد في الخانات بس، والسعر والإضافة عليك */
+var UNIT={"علبه":1,"علب":1,"شريط":1,"اشرطه":1,"قطعه":1,"قطع":1,"حبه":1,"حبات":1,"عدد":1,"كيس":1,"عبوه":1,"زجاجه":1,"باكو":1,"كرتونه":1};
+function isNum(t){return/^\d+(?:\.\d+)?$/.test(t)}
+function parseSale(text){
+  var s=nzz(text).replace(/(\d)([^\d.\s])/g,"$1 $2").replace(/([^\d.\s])(\d)/g,"$1 $2");
+  var tk=s.replace(/[^\u0600-\u06FFa-z0-9.\s]/g," ").split(/\s+/).filter(Boolean),qty=NaN,rest=tk;
+  if(tk.length&&isNum(tk[0])){qty=parseFloat(tk[0]);rest=tk.slice(1)}
+  else{
+    for(var k=tk.length;k>=1;k--){var w=wordsNum(tk.slice(0,k));if(w&&w.a===0&&w.b===k){qty=w.v;rest=tk.slice(k);break}}
+  }
+  if(isNaN(qty)){
+    var last=tk[tk.length-1];
+    if(tk.length>1&&isNum(last)){
+      var all=tk.filter(function(t){return!CMD[t]}).map(strip);
+      if(!cands(all).length){qty=parseFloat(last);rest=tk.slice(0,-1)}
+    }else{
+      for(var j=0;j<tk.length;j++){var w2=wordsNum(tk.slice(j));if(w2&&w2.a===0&&w2.b===tk.length-j&&j>0){qty=w2.v;rest=tk.slice(0,j);break}}
+    }
+  }
+  var q=isNaN(qty)?(+(window.cfg&&cfg.dq)||1):qty;
+  var nt=rest.filter(function(t){return!CMD[t]}).map(strip).filter(Boolean);
+  return{qty:q,tokens:nt,name:nt.join(" ")}
+}
+function fillSale(p,q){
+  var bc=document.getElementById("bc");
+  if(typeof tab==="undefined"||tab!=="sale"||!bc){say("افتح صفحة البيع");return}
+  pick(p);
+  var qy=document.getElementById("qy");if(qy)qy.value=q;
+  var a=document.activeElement;if(a&&a.blur)a.blur();
+  var pr=document.getElementById("pr");
+  say(p.name+" × "+q+" | السعر "+(pr?pr.value:"")+" | راجع السعر ودوس إضافة")
+}
+function handleSale(text){
+  var r=parseSale(text);
+  if(!r.tokens.length){say("ما فهمتش اسم الصنف. سمعت: "+text);return}
+  if(!(r.qty>0)){say("ما فهمتش العدد. سمعت: "+text);return}
+  var c=cands(r.tokens);
+  if(!c.length&&UNIT[r.tokens[0]]&&r.tokens.length>1)c=cands(r.tokens.slice(1));
+  if(!c.length){say("ملقيتش صنف: "+r.name);return}
+  if(c.length===1){fillSale(c[0],r.qty);return}
+  var bs=c.slice(0,6).map(function(p){return[esc(p.name),function(){fillSale(p,r.qty)}]});
+  bs.push(["إلغاء",null]);
+  askBox('<b>أنهي صنف؟</b><div class="mute">العدد: '+r.qty+'</div>',bs)
+}
+window.voiceSale=function(){listen("🎤 سامعك... قول: العدد واسم الصنف، مثلاً 24 جليسوليد",handleSale)};
+window.voiceBuyParse=parse;window.voiceSaleParse=parseSale;
 function vmic(){
-  if(!SR||typeof tab==="undefined"||tab!=="buy")return;
-  var bn=document.getElementById("bn");if(!bn||document.getElementById("vmic"))return;
+  if(!SR||typeof tab==="undefined")return;
+  var sale=tab==="sale",id=sale?"bc":tab==="buy"?"bn":"";if(!id)return;
+  var bn=document.getElementById(id);if(!bn||document.getElementById("vmic"))return;
   var row=bn.parentElement,cam=row&&row.querySelector('button[aria-label="كاميرا"]'),b=document.createElement("button");
   b.id="vmic";b.type="button";b.textContent="🎤";b.setAttribute("aria-label","صوت");
   if(cam){b.className=cam.className;b.style.cssText=cam.style.cssText}
-  b.onclick=function(){voiceBuy()};
+  b.onclick=function(){if(sale)voiceSale();else voiceBuy()};
   bn.insertAdjacentElement("afterend",b)
 }
 var _d75=draw;draw=function(){_d75();try{vmic()}catch(e){}};
