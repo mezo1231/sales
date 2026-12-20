@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=77,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=81,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2813,15 +2813,20 @@ function clean(text){
   return out
 }
 function review(text){
-  var items=clean(text);window._ocv=items.join("\n");
-  askBox('<b>الأصناف اللي قريتها ('+items.length+')</b><div class="mute">راجع الأسماء، صلّح الغلط وامسح السطور الغلط. سطر لكل صنف.</div><textarea id="octa" rows="10" style="width:100%;box-sizing:border-box;direction:rtl;font-size:.85em" oninput="window._ocv=this.value">'+esc(window._ocv)+'</textarea>',
+  var items=clean(text),info="";
+  if(text){try{
+    if(!supKey())info='<div class="mute">المورد مش مختار، فالتصليح التلقائي والحفظ مش شغالين. اختار المورد الأول.</div>';
+    else{var af=autofix(items);items=af.items;if(af.n)info='<div class="mute">'+af.n+" من "+items.length+" اتصلّحوا من اللي البرنامج اتعلمه من المورد ده. راجع الباقي.</div>"}
+  }catch(e){}}
+  window._ocv=items.join("\n");
+  askBox('<b>الأصناف اللي قريتها ('+items.length+')</b>'+info+'<div class="mute">راجع الأسماء، صلّح الغلط وامسح السطور الغلط. سطر لكل صنف.</div><textarea id="octa" rows="10" style="width:100%;box-sizing:border-box;direction:rtl;font-size:.85em" oninput="window._ocv=this.value">'+esc(window._ocv)+'</textarea>',
   [["ابدأ الإدخال صنف صنف",startQ,"main"],["إلغاء",null]])
 }
-function run(file){
+function run(file,langs){
   ban("جاري تحميل قارئ الصور... (أول مرة بس، حوالي 10 ميجا)");
   loadT().then(function(){return toCanvas(file)}).then(function(cv){
     ban("جاري تجهيز القراءة...");
-    return Tesseract.createWorker("ara+eng",1,{logger:function(m){if(m&&m.status==="recognizing text")ban("جاري قراءة الصورة: "+Math.round((m.progress||0)*100)+"%")}}).then(function(w){
+    return Tesseract.createWorker(langs||"ara",1,{logger:function(m){if(m&&m.status==="recognizing text")ban("جاري قراءة الصورة: "+Math.round((m.progress||0)*100)+"%")}}).then(function(w){
       return w.recognize(cv).then(function(r){return w.terminate().then(function(){return r})},function(e){try{w.terminate()}catch(x){}throw e})
     })
   }).then(function(r){
@@ -2830,7 +2835,7 @@ function run(file){
     review(t)
   }).catch(function(e){ban("");askBox('<b>فشلت القراءة</b><div class="mute">'+esc((e&&e.message)||e)+'</div>',[["تمام",null]])})
 }
-function pickImage(){var i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=function(){var f=i.files&&i.files[0];if(f)run(f)};i.click()}
+function pickImage(langs){var i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=function(){var f=i.files&&i.files[0];if(f)run(f,langs)};i.click()}
 /* القايمة المحفوظة على الجهاز: {items:[...],i:رقم الصنف الحالي} */
 function getQ(){var Q=ld(KEY,null);return Q&&Q.items&&Q.items.length?Q:null}
 function startQ(){
@@ -2852,6 +2857,55 @@ function bar(){
   var hh=e.offsetHeight||0;document.body.style.paddingTop=hh?hh+"px":"";
   return true
 }
+/* اقتراح أقرب أصناف مسجلة لسطر القراءة (بيصلّح الغلط): تشابه حروف مزدوجة بين النص واسم الصنف */
+var FZ={};
+function bg(s,isQ){
+  s=(typeof nz==="function"?nz(s):String(s||"").toLowerCase()).replace(/[^\u0600-\u06FFa-z0-9 ]/g," ");
+  var t=s.split(/\s+/).filter(function(w){return w.length>1}),ar=/[\u0600-\u06FF]/.test(s);
+  if(isQ&&ar)t=t.filter(function(w){return!/[a-z]/.test(w)});
+  var o={},n=0;
+  t.forEach(function(w){w=" "+w+" ";for(var i=0;i<w.length-1;i++){var g=w.substr(i,2);if(!o[g]){o[g]=1;n++}}});
+  return{s:o,n:n}
+}
+function fuzzyS(text,k){
+  var q=bg(text,true);if(q.n<3)return[];
+  var r=[];
+  P.forEach(function(p){
+    var c=FZ[p.id];if(!c||c.n!==p.name)c=FZ[p.id]={n:p.name,b:bg(p.name,false)};
+    if(!c.b.n)return;
+    var x=0;for(var g in q.s)if(c.b.s[g])x++;
+    var sc=(2*x/(q.n+c.b.n)+x/q.n)/2;
+    if(sc>=.4)r.push([sc,p])
+  });
+  r.sort(function(a,b){return b[0]-a[0]});
+  return r.slice(0,k)
+}
+function fuzzy(text,k){return fuzzyS(text,k).map(function(z){return z[1]})}
+/* ذاكرة المورد: لما المستخدم يختار صنف لسطر مقروء، بيتحفظ (باسم المورد) إن السطر ده = الصنف ده، وفي الفاتورة الجاية بيتصلّح لوحده. على الجهاز بس (ck_ocrmap) من غير مزامنة */
+var MK="ck_ocrmap";
+function lk(s){return(typeof nz==="function"?nz(s):String(s||"").toLowerCase()).replace(/\s+/g," ").trim()}
+function supKey(){var e=$g("ps");return e?lk(e.value):""}
+function learn(raw,p){
+  if(!raw||!p)return;var sk=supKey();if(!sk)return;
+  var k=lk(raw);if(!k||k===lk(p.name))return;
+  var M=ld(MK,{});if(!M||typeof M!=="object")M={};
+  M[sk]=M[sk]||{};M[sk][k]=p.id;sv(MK,M)
+}
+function autofix(items){
+  var sk=supKey(),M=ld(MK,{}),T=sk&&M&&M[sk]||{},out=items.slice(),n=0;
+  items.forEach(function(t,i){
+    var id=T[lk(t)];if(id==null)return;
+    var p=P.find(function(x){return x.id==id});
+    if(p){out[i]=p.name;n++}
+  });
+  return{items:out,n:n}
+}
+function fz(v){
+  var g=$g("bsg");if(!g||!P.length)return;
+  var m=fuzzy(v,5);if(!m.length)return;
+  g.innerHTML='<div class="mute" style="margin:4px 0">أقرب أصناف مسجلة، دوس على الصحيح:</div>'+m.map(function(p){return'<div class="row" style="cursor:pointer" onclick="bpick('+p.id+')"><b>'+esc(p.name)+'</b><span class="mute">'+f(p.buy)+"</span></div>"}).join("")+g.innerHTML
+}
+window.ocrFuzzy=fuzzy;window.ocrAutofix=autofix;window.ocrLearn=learn;
 function step(){
   var Q=getQ();
   if(!Q){bar();return}
@@ -2862,6 +2916,7 @@ function step(){
   try{bsug(bn.value)}catch(e){}
   var n=typeof nz==="function"?nz(bn.value):bn.value,m=P.filter(function(p){return(typeof nz==="function"?nz(p.name):p.name)===n});
   if(m.length===1){try{bpick(m[0].id)}catch(e){}}
+  else if(!m.length){try{fz(bn.value)}catch(e){}}
 }
 function show(force){
   if(!getQ()){bar();return}
@@ -2883,14 +2938,14 @@ window.ocEnd=function(){
 function lines(){var d=ld("pdraft",null);return d&&d.lines?d.lines.length:0}
 var _ab77=addB;
 addB=function(){
-  var Q=getQ(),n0=lines();
+  var Q=getQ(),n0=lines(),raw=Q&&Q.items[Q.i],bnv=$g("bn"),sel=bsel||(bnv&&bnv.value.trim()?lookup(bnv.value):null);
   var r=_ab77.apply(this,arguments);
-  if(Q&&lines()>n0){Q=getQ();if(Q){Q.i++;sv(KEY,Q);setTimeout(step,60)}}
+  if(Q&&lines()>n0){try{learn(raw,sel)}catch(e){}Q=getQ();if(Q){Q.i++;sv(KEY,Q);setTimeout(step,60)}}
   return r
 };
 window.ocrClean=clean;
 function menu(){
-  var Q=getQ(),bs=[["اختار صورة من الاستوديو",pickImage,"main"],["لصق أسماء من نص منسوخ",function(){review("")}]];
+  var Q=getQ(),bs=[["اختار صورة من الاستوديو (عربي)",function(){pickImage("ara")},"main"],["الصورة فيها إنجليزي كمان",function(){pickImage("ara+eng")}],["لصق أسماء من نص منسوخ",function(){review("")}]];
   if(Q)bs.unshift(["كمّل القايمة المحفوظة ("+Math.max(0,Q.items.length-Q.i)+" باقي)",function(){show(true)},"main"]);
   bs.push(["إلغاء",null]);
   askBox('<b>قايمة أصناف من فاتورة</b><div class="mute">الصورة بتتقرا على الجهاز نفسه. الأسعار بتكتبها إنت.</div>',bs)
@@ -2906,6 +2961,14 @@ function btn(){
 }
 var _d77=draw;draw=function(){_d77();try{btn();show(false)}catch(e){}};
 try{btn();show(false)}catch(e){}
+})();
+</script>
+<script>
+/* ===== نسخة 78: صف الصنف في المشتريات على الموبايل: الخانة في سطر لوحدها وتحتها الأزرار (كاميرا ومايك وقايمة) ===== */
+(function(){
+var st=document.createElement("style");
+st.textContent='html.mob .flex:has(>#bn){flex-wrap:wrap}html.mob .flex>#bn{order:-1;flex:1 1 100%;min-width:0}html.mob .flex:has(>#bn)>button{flex:1 1 0;min-width:0;padding:8px 4px}';
+document.head.appendChild(st);
 })();
 </script>
 </body>
