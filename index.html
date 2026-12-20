@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=68,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=70,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -886,7 +886,7 @@ save=function(show){
     if(vis("ov"))return function(){closeInvView()};
     var pn=$("pan");if(pn&&pn.innerHTML.trim())return function(){panel("")};
     if(tab!=="home"){
-      if($("main").querySelector("#en,#on"))return function(){draw()};
+      if($("main").querySelector("#en,#on"))return function(){if(tab==="prod"&&window.retTab&&$("en")){var r9=window.retTab;window.retTab=null;go(r9);setTimeout(function(){var x=$("bc")||$("bn");if(x)x.focus()},100)}else draw()};
       return function(){go("home")}
     }
     return null
@@ -2358,7 +2358,8 @@ st.textContent=
 '#main,#main>*{min-width:0;max-width:100%;box-sizing:border-box}'+
 '#main .box:has(.tb):not(#rcp){overflow-x:auto}'+
 '.tb:not(#rcp .tb){width:100%}'+
-'.tb:not(#rcp .tb) th,.tb:not(#rcp .tb) td{padding:8px 4px;font-size:.85em;overflow-wrap:anywhere}'+
+'.tb:not(#rcp .tb) th,.tb:not(#rcp .tb) td{padding:8px 4px;font-size:.85em;white-space:nowrap}'+
+'.tb:not(#rcp .tb) th:nth-child(2),.tb:not(#rcp .tb) td:nth-child(2){white-space:normal;overflow-wrap:anywhere}'+
 '#topc .card .n{white-space:nowrap}'+
 '#dgv{display:block}}'+
 '#dgv{display:none;font-size:12px;color:var(--mute);text-align:center;direction:ltr;padding:6px 4px;word-break:break-all}'+
@@ -2381,13 +2382,7 @@ function fitN(){
 }
 
 /* سطر تشخيص (للموبايل بس) */
-function diag(){
-  var d=document.getElementById("dgv");
-  if(!d){d=document.createElement("div");d.id="dgv";document.body.appendChild(d)}
-  var m=document.getElementById("main"),de=document.documentElement;
-  var tx="w="+innerWidth+" dpr="+(window.devicePixelRatio||1)+" fs="+getComputedStyle(de).getPropertyValue("--fs")+" zoom="+(document.body.style.zoom||"1")+" body="+document.body.offsetWidth+" main="+(m?m.offsetWidth:"-")+" doc="+de.scrollWidth+" v68";
-  if(d.textContent!==tx)d.textContent=tx
-}
+function diag(){var d=document.getElementById("dgv");if(d)d.remove()}
 
 /* قايمة الموردين المنبثقة */
 var dd=null,items=[],hl=-1,ps=null;
@@ -2471,6 +2466,25 @@ var raf=0;
 function tick(){raf=0;stripList();fitN();diag()}
 new MutationObserver(function(){if(!raf)raf=requestAnimationFrame(tick)}).observe(document.body,{childList:true,subtree:true,characterData:true});
 tick();
+})();
+
+/* ===== نسخة 69: بعد اف 10 زرار "رجوع" يرجّع للفاتورة (زي Esc ورجوع الموبايل) ===== */
+(function(){
+var _e69=editP;editP=window.editP=function(id){
+  _e69.apply(this,arguments);
+  if(!window.retTab)return;
+  var bs=document.getElementById("main").querySelectorAll("button");
+  for(var i=0;i<bs.length;i++){
+    if(bs[i].getAttribute("onclick")==="draw()"){
+      bs[i].onclick=function(){
+        var r=window.retTab;
+        if(!r){draw();return}
+        window.retTab=null;go(r);
+        setTimeout(function(){var x=document.getElementById("bc")||document.getElementById("bn");if(x)x.focus()},100)
+      }
+    }
+  }
+};
 })();
 </script>
 </body>
