@@ -215,7 +215,7 @@ function drawProd(){
 function drawInv(){
   var d=new Date().toDateString(),td=I.filter(function(x){return new Date(x.date).toDateString()===d}),s=0,p=0;
   td.forEach(function(x){s+=x.net;p+=x.profit});
-  var h='<div class="box"><h3>تقرير اليوم</h3><div class="tot"><span>عدد الفواتير</span><b>'+td.length+'</b></div><div class="tot"><span>المبيعات</span><b>'+f(s)+'</b></div><div class="tot"><span>الربح</span><span><b class="good">'+pv(p)+'</b> <button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></span></div></div><div class="box"><h3>آخر الفواتير</h3>';
+  var h='<div class="box"><h3>تقرير اليوم</h3><div class="tot"><span>عدد الفواتير</span><b>'+td.length+'</b></div><div class="tot sl"><span>المبيعات</span><b>'+f(s)+'</b></div><div class="tot"><span>الربح</span><span><b class="good">'+pv(p)+'</b> <button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></span></div></div><div class="box"><h3>آخر الفواتير</h3>';
   if(!I.length)h+='<p class="mute">مفيش فواتير لسه.</p>';
   I.slice(0,60).forEach(function(x){var dt=new Date(x.date);h+='<div class="row"><div><b>'+(x.no?"#"+x.no+" - ":"")+f(x.net)+'</b><div class="mute">'+dt.toLocaleDateString("ar-EG")+" "+dt.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})+" | "+ML(x.mode)+" | "+x.items.length+' صنف</div></div><span class="'+(x.profit>=0?"good":"bad")+'">'+pv(x.profit)+"</span></div>"});
   $("main").innerHTML=h+"</div>"
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=57,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=60,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -790,7 +790,7 @@ function listInv(){
 function drawInv(){
   var d=new Date().toDateString(),td=I.filter(function(x){return new Date(x.date).toDateString()===d}),s=0,p=0;
   td.forEach(function(x){s+=x.net;p+=x.profit});
-  var h='<div class="box"><h3>تقرير اليوم</h3><div class="tot"><span>عدد الفواتير</span><b>'+td.length+'</b></div><div class="tot"><span>المبيعات</span><b>'+f(s)+'</b></div><div class="tot"><span>الربح</span><span><b class="good">'+pv(p)+'</b> <button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></span></div></div>'+
+  var h='<div class="box"><h3>تقرير اليوم</h3><div class="tot"><span>عدد الفواتير</span><b>'+td.length+'</b></div><div class="tot sl"><span>المبيعات</span><b>'+f(s)+'</b></div><div class="tot"><span>الربح</span><span><b class="good">'+pv(p)+'</b> <button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></span></div></div>'+
   '<div class="box"><h3>بحث في الفواتير</h3><input id="iqb" placeholder="رقم الفاتورة أو اسم صنف" value="'+esc(iq)+'" oninput="iq=this.value;listInv()" autocomplete="off"><div class="mute" id="ic"></div></div>'+
   '<div class="box"><h3 id="iht">آخر الفواتير</h3><div id="il"></div></div>';
   $("main").innerHTML=h;listInv()
@@ -1414,7 +1414,7 @@ document.head.appendChild(css);
 f=function(n){var v=(Math.round(n*100)/100).toLocaleString(cfg.dg==="ar"?"ar-EG":"en-US",{useGrouping:false});return CUR?v+" "+CUR:v};
 
 /* كل سطر بيتقرب لأقرب جنيه، والإجمالي هو مجموع السطور */
-totals=function(){var s=0,p=0,k=0;cart.forEach(function(c){var l=c.sell*c.qty;s+=l;p+=l-c.buy*c.qty;k+=c.qty});var n=Math.round(s-disc);return{sub:s,net:n,profit:p-disc+(n-(s-disc)),n:cart.length,k:k}};
+totals=function(){var s=0,p=0,k=0;cart.forEach(function(c){var l=c.sell*c.qty;s+=l;p+=(c.buy>0?l-c.buy*c.qty:0);k+=c.qty});var n=Math.round(s-disc);return{sub:s,net:n,profit:p-disc+(n-(s-disc)),n:cart.length,k:k}};
 rcpHtml=function(r){
   var t=0,rows=r.items.map(function(x,i){var l=x.sell*x.qty;t+=l;return"<tr><td>"+(i+1)+"</td><td>"+esc(x.name)+"</td><td>"+x.qty+"</td><td>"+f(x.sell)+"</td><td>"+f(l)+"</td></tr>"}).join("");
   return'<h3>فاتورة رقم '+(r.m?"#":"")+r.no+'</h3>'+(cfg.rd==="0"?"":'<div class="mute">'+new Date(r.date).toLocaleString("ar-EG")+"</div>")+'<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'+rows+'</table><div class="tot big"><b>الإجمالي</b><b>'+f(Math.round(t-(r.disc||0)))+"</b></div>"
@@ -2079,6 +2079,8 @@ function layout(){
     else{R.append(e.pcard,e.psup,sc,e.blg);L.append(e.pbox,e.pan,e.ptb)}
     m.append(R,L);m.classList.add("w2")
   }
+  var R2=$i("colR"),L2=$i("colL");
+  [].slice.call(m.children).forEach(function(c){if(c!==R2&&c!==L2)R2.appendChild(c)});
   m.style.height=Math.max(300,window.innerHeight-m.getBoundingClientRect().top-12)+"px";
   if(inM&&ae.focus)ae.focus()
 }
@@ -2086,6 +2088,40 @@ new MutationObserver(function(){layout()}).observe($i("main"),{childList:true});
 window.addEventListener("resize",layout);
 if(mq.addEventListener)mq.addEventListener("change",layout);
 layout();
+})();
+</script>
+<script>
+/* ===== نسخة 59: تأكيد ثاني قبل الحفظ/الطباعة للأصناف الخسرانة والأصناف من غير سعر شراء + تنضيف صفحة المشتريات ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='@media (min-width:760px){#pcard h3{white-space:nowrap}#pcard{padding:8px 14px}#pdl td,#pdl th{padding:3px 6px}#pdl button{height:30px;min-height:0;width:44px;padding:0;font-size:.8em}}'+
+'.lw li{margin:2px 0}.lw ul{margin:4px 18px 8px 0;padding:0}';
+document.head.appendChild(css);
+var ok=false;
+function warn(){
+  var loss=[],nc=[];
+  cart.forEach(function(c){if(!(c.buy>0))nc.push(c);else if(c.sell<c.buy)loss.push(c)});
+  if(!loss.length&&!nc.length)return null;
+  var h='<div class="lw">';
+  if(loss.length)h+='<b>⚠ الأصناف دي هتتباع بخسارة:</b><ul>'+loss.map(function(c){return"<li>"+esc(c.name)+(showP?" — بيع "+f(c.sell)+" · شراء "+f(c.buy)+" · خسارة "+f((c.buy-c.sell)*c.qty):"")+"</li>"}).join("")+"</ul>";
+  if(nc.length)h+='<b>⚠ الأصناف دي ملهاش سعر شراء، ومش هتتحسب في الربح:</b><ul>'+nc.map(function(c){return"<li>"+esc(c.name)+"</li>"}).join("")+"</ul>";
+  return h+"</div>"
+}
+var _a6=act;act=function(n){
+  if((n===4||n===9)&&tab==="sale"&&cart.length&&!ok){
+    var w=warn();
+    if(w){askBox(w,[["حفظ رغم كده",function(){ok=true;try{act(n)}finally{ok=false}},"del"],["رجوع للفاتورة",function(){}]]);return}
+  }
+  return _a6.apply(this,arguments)
+};
+})();
+</script>
+<script>
+/* ===== نسخة 60: إخفاء إجمالي المبيعات من تقرير اليوم في وضع الكاشير + سعر الشراء أكبر في نافذة الأسعار ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='body.noeye .sl{display:none}#rcp:has(#pe_w) .tot b{font-size:1.5em}';
+document.head.appendChild(css);
 })();
 </script>
 </body>
