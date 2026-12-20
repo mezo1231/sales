@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=73,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=74,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1731,7 +1731,7 @@ var up=false,busy=false;
 function show(){
   var off=!navigator.onLine;
   s.textContent="";s.setAttribute("aria-label",off?"شغال من غير نت":up?"جاري الرفع":"النت شغال");
-  s.style.background=off?"#dc2626":up?"#f59e0b":"#16a34a"
+  s.style.background=off?"#dc2626":up?"#2563eb":"#16a34a"
 }
 function check(){
   show();
@@ -2584,6 +2584,39 @@ if(mob)document.documentElement.classList.add("mob");
 var st=document.createElement("style");
 st.textContent='html:not(.mob) button[aria-label="كاميرا"]{display:none!important}';
 document.head.appendChild(st);
+})();
+/* ===== نسخة 74: تنظيف نهائي لعلامات مسح الفواتير من السحابة (من غير لمس سكريبت Firebase) ===== */
+(function(){
+function lockd(){return document.body.classList.contains("lock")}
+function tmo(p,n){return new Promise(function(res,rej){var t=setTimeout(function(){rej({code:"timeout",message:"وقف عند: "+n})},120000);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})})}
+function bar(t){var e=document.getElementById("tmb");if(!t){if(e)e.remove();return}if(!e){e=document.createElement("div");e.id="tmb";e.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99998;background:#b45309;color:#fff;padding:12px;text-align:center;direction:rtl;font-size:.75em";document.body.appendChild(e)}e.textContent=t}
+function info(t,bs){askBox('<b>تنظيف السحابة</b><div class="mute" style="white-space:pre-wrap">'+esc(t)+'</div>',bs||[["تمام",null]])}
+function colI(){var a=firebase.auth().currentUser;if(!a)return null;return firebase.firestore().collection("users").doc(a.uid).collection("i")}
+function tombs(c){return tmo(c.get({source:"server"}),"قراءة الفواتير").then(function(s){var t=[],live=0;s.docs.forEach(function(d){if((d.data()||{})._d)t.push(d.ref);else live++});return{t:t,live:live}})}
+window.cleanTomb=function(){
+  if(lockd()){say("يا رب");return}
+  if(!navigator.onLine){say("لازم يكون فيه نت");return}
+  if(!colI()){say("سجّل دخول الأول");return}
+  askBox('<b>تنظيف نهائي للسحابة</b><div class="mute" style="white-space:pre-wrap">بيمسح من السحابة علامات مسح الفواتير القديمة نهائي. الفواتير الشغالة والأصناف والمشتريات ما بيتلمسوش.\nاعمل ده بس بعد ما تفتح كل جهاز (كمبيوتر المحل والباقي) وعليه نت وتتأكد إن الفواتير القديمة اختفت منه. لو جهاز لسه ما اتحدّثش ممكن يسأل "اختلاف كبير"، واختار "السحابة هي الصح".</div>',
+  [["أيوه، نظّف",doClean],["إلغاء",null]])
+};
+function doClean(){
+  var c=colI();if(!c)return;
+  bar("جاري قراءة العلامات من السحابة...");
+  tombs(c).then(function(r){
+    var n=r.t.length;
+    if(!n){bar("");info("مفيش علامات مسح في السحابة. السحابة نضيفة.");return}
+    var p=Promise.resolve(),done=0;
+    for(var i=0;i<n;i+=100)(function(part){p=p.then(function(){bar("جاري المسح: "+done+" من "+n);var b=firebase.firestore().batch();part.forEach(function(x){b.delete(x)});return tmo(b.commit(),"حذف العلامات").then(function(){done+=part.length})})})(r.t.slice(i,i+100));
+    return p.then(function(){bar("جاري التأكد من المسح...");return tombs(c)}).then(function(r2){
+      bar("");
+      if(r2.t.length)info("اتمسح "+done+" علامة، ولسه "+r2.t.length+" باقيين. جرّب تاني.");
+      else info("تم. اتمسح "+done+" علامة نهائي من السحابة، والباقي 0.\nلو عايز تفضّي كاش الجهاز ده كمان دوس الزرار اللي تحت.",window.cloudRepair?[["تفضية كاش الجهاز",function(){window.cloudRepair()}],["تمام",null]]:null)
+    })
+  }).catch(function(e){bar("");info("فشل التنظيف: "+((e&&e.code)||"")+" "+((e&&e.message)||"")+"\nمفيش حاجة غير العلامات اتأثرت. جرّب تاني بعد ما النت يستقر.")})
+}
+var _db=delBox;
+delBox=function(){return _db()+'<div class="box"><h3>تنظيف السحابة</h3><p class="mute">بعد المسح وبعد ما كل الأجهزة تتحدّث: بيمسح علامات الفواتير الفاضية من السحابة نهائي.</p><button onclick="cleanTomb()">تنظيف نهائي للسحابة</button></div>'};
 })();
 </script>
 </body>
