@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=81,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=82,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2665,6 +2665,25 @@ function cands(tokens){
   if(ex.length===1)return ex;
   return a.slice(0,200)
 }
+/*APPROX*/
+/* بحث تقريبي للصوت: بيتجاهل حروف المد (ا و ي ه) فاختلاف حرف أو حرفين ما بيمنعش التطابق. دايماً بيسأل، ما بياخدش صنف لوحده */
+function sk(w){return nzz(w).replace(/[اويه]/g,"")}
+function bgm(s){s=" "+nzz(s).replace(/\s+/g," ")+" ";var o={},n=0;for(var i=0;i<s.length-1;i++){var g=s.substr(i,2);if(!o[g]){o[g]=1;n++}}return{s:o,n:n}}
+function approx(tokens){
+  var qs=tokens.map(sk).filter(Boolean);
+  if(!qs.length)return[];
+  var q=bgm(tokens.join(" ")),r=[];
+  P.forEach(function(p){
+    var ps=nzz(p.name).split(/\s+/).map(strip).map(sk).filter(Boolean);
+    var ok=qs.every(function(t){return ps.some(function(w){return w===t||(t.length>=3&&w.indexOf(t)>-1)})});
+    if(!ok)return;
+    var b=bgm(p.name),x=0;for(var g in q.s)if(b.s[g])x++;
+    r.push([2*x/((q.n+b.n)||1),p])
+  });
+  r.sort(function(a,b){return b[0]-a[0]});
+  return r.slice(0,6).map(function(z){return z[1]})
+}
+/*END_APPROX*/
 function allowed(){
   if(!document.body.classList.contains("lock"))return true;
   var pc=ld("ck_perm",{cust:1,cost:1});return!!(pc&&(pc.cost||pc.buy))
@@ -2688,7 +2707,13 @@ function handle(text){
   if(!(r.price>0)){say("ما فهمتش السعر. سمعت: "+text);return}
   if(!r.tokens.length){say("ما فهمتش اسم الصنف. سمعت: "+text);return}
   var c=cands(r.tokens);
-  if(!c.length){say("ملقيتش صنف: "+r.name);return}
+  if(!c.length){
+    var ap=approx(r.tokens);
+    if(!ap.length){say("ملقيتش صنف: "+r.name);return}
+    var bq=ap.map(function(p){return[esc(p.name)+" ("+f(p.buy)+")",function(){confirmP(p,r.price)}]});
+    bq.push(["إلغاء",null]);
+    askBox('<b>تقصد أنهي؟</b><div class="mute">سمعت: '+esc(r.name)+' | السعر الجديد: '+f(r.price)+'</div>',bq);return
+  }
   if(c.length===1){confirmP(c[0],r.price);return}
   var bs=c.slice(0,6).map(function(p){return[esc(p.name)+" ("+f(p.buy)+")",function(){confirmP(p,r.price)}]});
   bs.push(["إلغاء",null]);
@@ -2748,7 +2773,14 @@ function handleSale(text){
   if(!(r.qty>0)){say("ما فهمتش العدد. سمعت: "+text);return}
   var c=cands(r.tokens);
   if(!c.length&&UNIT[r.tokens[0]]&&r.tokens.length>1)c=cands(r.tokens.slice(1));
-  if(!c.length){say("ملقيتش صنف: "+r.name);return}
+  if(!c.length){
+    var ap=approx(r.tokens);
+    if(!ap.length&&UNIT[r.tokens[0]]&&r.tokens.length>1)ap=approx(r.tokens.slice(1));
+    if(!ap.length){say("ملقيتش صنف: "+r.name);return}
+    var bq=ap.map(function(p){return[esc(p.name),function(){fillSale(p,r.qty)}]});
+    bq.push(["إلغاء",null]);
+    askBox('<b>تقصد أنهي؟</b><div class="mute">سمعت: '+esc(r.name)+' | العدد: '+r.qty+'</div>',bq);return
+  }
   if(c.length===1){fillSale(c[0],r.qty);return}
   var bs=c.slice(0,6).map(function(p){return[esc(p.name),function(){fillSale(p,r.qty)}]});
   bs.push(["إلغاء",null]);
