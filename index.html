@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=61,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=64,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2060,7 +2060,7 @@ function $i(x){return document.getElementById(x)}
 function unwrap(m){
   var R=$i("colR");if(!R)return;
   if($i("srow")){m.append($i("st"),$i("topc"),$i("srow"));$i("srow").append($i("md"),$i("ibx"));m.append($i("pan"),$i("cb"),m.querySelector(".sc")||R.querySelector(".sc"))}
-  else{m.append($i("pcard"),$i("psup"),$i("pbox"),$i("ptb"),$i("pan"),R.querySelector(".sc"),$i("blg"))}
+  else{m.append($i("pst")||"",$i("pcard"),$i("psup"),$i("pbox"),$i("ptb"),$i("pan"),R.querySelector(".sc"),$i("blg"))}
   var L=$i("colL");R.remove();if(L)L.remove()
 }
 function layout(){
@@ -2074,9 +2074,9 @@ function layout(){
   }
   if(!$i("colR")){
     var R=document.createElement("div"),L=document.createElement("div");R.id="colR";L.id="colL";
-    var e={};["st","topc","md","srow","ibx","pan","cb","pcard","psup","pbox","ptb","blg"].forEach(function(k){e[k]=$i(k)});var sc=m.querySelector(".sc");
+    var e={};["st","topc","md","srow","ibx","pan","cb","pcard","psup","pbox","ptb","blg","pst"].forEach(function(k){e[k]=$i(k)});var sc=m.querySelector(".sc");
     if(sale){R.append(e.st,e.topc,e.md,sc,e.srow);L.append(e.ibx,e.pan,e.cb)}
-    else{R.append(e.pcard,e.psup,sc,e.blg);L.append(e.pbox,e.pan,e.ptb)}
+    else{R.append(e.pst||"",e.pcard,e.psup,sc,e.blg);L.append(e.pbox,e.pan,e.ptb)}
     m.append(R,L);m.classList.add("w2")
   }
   var R2=$i("colR"),L2=$i("colL");
@@ -2127,7 +2127,7 @@ document.head.appendChild(css);
 /* ===== نسخة 61: تأكيد F8، أصناف الفاتورة القديمة في إكمال المشتريات، تعديل المورد، الصنف الخسران وهو متظلل، أرقام نافذة الأسعار شمال ===== */
 (function(){
 var css=document.createElement("style");
-css.textContent='#rcp:has(#pe_w) input{text-align:left;direction:ltr}tr.sel[style*="--bad"] td{background:#c62828;color:#fff}#pold{margin-top:10px}#poldt{opacity:.8}';
+css.textContent='#rcp:has(#pe_w) input{text-align:left;direction:ltr}tr.sel[style*="--bad"] td{background:#c62828;color:#fff}';
 document.head.appendChild(css);
 
 /* F8: تأكيد قبل حذف السطر */
@@ -2141,44 +2141,160 @@ var _a7=act;act=function(n){
   return _a7.apply(this,arguments)
 };
 
-/* إكمال فاتورة مشتريات: عرض الأصناف القديمة (للعرض بس) تحت الأصناف الجديدة */
-var _d61=drawBuy;drawBuy=function(){
-  _d61();
-  var d=dr();if(!d.cont)return;
-  var t=$("ptb");if(!t)return;
-  var old=B.filter(function(x){return x.inv==d.cont.inv}).reverse();
-  if(!old.length)return;
-  t.insertAdjacentHTML("beforeend",'<div id="pold"><div class="mute">أصناف الفاتورة المحفوظة ('+old.length+') · للعرض بس</div><table class="tb" id="poldt"><tr><th>#</th><th>الصنف</th><th>السعر</th></tr>'+old.map(function(x,i){return'<tr><td>'+(old.length-i)+'</td><td>'+esc(x.name)+'</td><td>'+f(x.price)+'</td></tr>'}).join("")+'</table></div>')
-};
-
-/* تعديل اسم المورد وتليفونه */
+/* تعديل اسم المورد/العميل وتليفونه */
 var _dp61=drawPeople;drawPeople=function(k){
-  _dp61(k);if(k!=="supp")return;
+  _dp61(k);
   [].forEach.call($("main").querySelectorAll(".row .del"),function(b){
-    var m=/delPe\('supp',(\d+)\)/.exec(b.getAttribute("onclick")||"");
-    if(m)b.insertAdjacentHTML("beforebegin",'<button onclick="renSupp('+m[1]+')">✎</button> ')
+    var m=/delPe\('(cust|supp)',(\d+)\)/.exec(b.getAttribute("onclick")||"");
+    if(m)b.insertAdjacentHTML("beforebegin",'<button onclick="renPe(\''+m[1]+'\','+m[2]+')">✎</button> ')
   })
 };
-window.renSupp=function(i){
-  var x=S[i];if(!x)return;
-  $("mdl").innerHTML='<div class="mb"><div><b>تعديل المورد</b></div><input id="rsn" value="'+esc(x.n)+'" placeholder="الاسم"><input id="rsp" type="tel" value="'+esc(x.p||"")+'" placeholder="التليفون (اختياري)"><button class="main" onclick="renSave('+i+')">حفظ</button><button onclick="renClose()">إلغاء</button></div>';
+window.renPe=function(k,i){
+  var L=k==="cust"?C:S,x=L[i];if(!x)return;
+  $("mdl").innerHTML='<div class="mb"><div><b>تعديل '+(k==="cust"?"العميل":"المورد")+'</b></div><input id="rsn" value="'+esc(x.n)+'" placeholder="الاسم"><input id="rsp" type="tel" value="'+esc(x.p||"")+'" placeholder="التليفون (اختياري)"><button class="main" onclick="renSave(\''+k+'\','+i+')">حفظ</button><button onclick="renClose()">إلغاء</button></div>';
   $("mdl").style.display="flex";
   setTimeout(function(){var e=$("rsn");if(e){e.focus();e.select()}},100)
 };
 window.renClose=function(){$("mdl").style.display="none";$("mdl").innerHTML=""};
-window.renSave=function(i){
-  var x=S[i];if(!x)return;
+window.renSave=function(k,i){
+  var L=k==="cust"?C:S,x=L[i];if(!x)return;
   var n=$("rsn").value.trim(),ph=$("rsp").value.trim();
   if(!n){say("اكتب الاسم");return}
-  if(S.some(function(y,j){return j!==i&&y.n===n})){say("فيه مورد بنفس الاسم");return}
-  var old=x.n;x.n=n;x.p=ph;sv("s",S);
-  if(old!==n){
+  if(L.some(function(y,j){return j!==i&&y.n===n})){say("فيه "+(k==="cust"?"عميل":"مورد")+" بنفس الاسم");return}
+  var old=x.n;x.n=n;x.p=ph;sv(k==="cust"?"c":"s",L);
+  if(k==="supp"&&old!==n){
     var ch=false;B.forEach(function(b){if(b.supp===old){b.supp=n;ch=true}});
     if(ch)sv("b",B);
-    var d=ld("pdraft",null);
-    if(d){if(d.supp===old)d.supp=n;if(d.cont&&d.cont.supp===old)d.cont.supp=n;sv("pdraft",d)}
+    if(window.pdRen)pdRen(old,n)
   }
-  renClose();draw();say("اتعدّل المورد")
+  renClose();draw();say(k==="cust"?"اتعدّل العميل":"اتعدّل المورد")
+};
+})();
+
+/* ===== نسخة 62: أكتر من فاتورة مشتريات مفتوحة + تعديل فاتورة مشتريات قديمة (زي البيع) ===== */
+(function(){
+var _ld=ld,_sv=sv;
+var PD=(function(){
+  var x=_ld("pdrafts",null);
+  if(x&&x.list&&x.list.length)return x;
+  var o=_ld("pdraft",null);var f=(o&&o.lines)?o:{supp:"",lines:[]};f.n=1;
+  return{list:[f],ci:0,n:1}
+})();
+PD.ci=Math.min(PD.ci||0,PD.list.length-1);
+function svPD(){try{localStorage.setItem("pdrafts",JSON.stringify(PD))}catch(e){}}
+/* كل الكود القديم بيقرا ويكتب "pdraft": بنحوّله للتاب المفتوح، من غير ما نلمس المزامنة */
+ld=function(k,d){if(k==="pdraft")return PD.list[PD.ci];return _ld.apply(this,arguments)};
+sv=window.sv=function(k,v){
+  if(k==="pdraft"){var o=PD.list[PD.ci];PD.list[PD.ci]=Object.assign({},v,{n:o.n});svPD();return}
+  return _sv.apply(this,arguments)
+};
+function tabsHtml(){
+  return PD.list.map(function(d,i){
+    return'<div class="tp'+(i===PD.ci?" on":"")+'"><span onclick="pSw('+i+')">'+(d.ed?"تعديل "+d.pno:"فاتورة "+d.n)+(d.lines.length?" ("+d.lines.length+")":"")+'</span><b onclick="pCl('+i+')" aria-label="قفل">✕</b></div>'
+  }).join("")+'<button style="flex:none" onclick="pNew()">＋ فاتورة</button>'
+}
+window.pSw=function(i){if(i===PD.ci)return;PD.ci=i;svPD();draw()};
+window.pNew=function(){PD.list.push({n:++PD.n,supp:"",lines:[]});PD.ci=PD.list.length-1;svPD();draw()};
+function pDoClose(i){
+  PD.list.splice(i,1);
+  if(!PD.list.length)PD.list.push({n:++PD.n,supp:"",lines:[]});
+  PD.ci=Math.min(i>PD.ci?PD.ci:(i<PD.ci?PD.ci-1:PD.ci),PD.list.length-1);
+  if(PD.ci<0)PD.ci=0;
+  svPD();draw()
+}
+window.pCl=function(i){
+  var d=PD.list[i];if(!d)return;
+  if(d.ed){askBox("<b>تلغي تعديل فاتورة مشتريات "+d.pno+"؟</b><div class=\"mute\">الفاتورة الأصلية هتفضل زي ما هي.</div>",[["نعم، الغي التعديل",function(){pDoClose(i)},"del"],["لا، كمّل",null]]);return}
+  if(d.lines.length){askBox("<b>تقفل الفاتورة دي؟</b><div class=\"mute\">فيها "+d.lines.length+" صنف ما اتحفظوش.</div>",[["نعم، اقفل",function(){pDoClose(i)},"del"],["لا، كمّل",null]]);return}
+  pDoClose(i)
+};
+/* فاتورة قديمة: زرار تعديل بدل الإكمال */
+var _ps62=pshow;pshow=window.pshow=function(id){
+  _ps62(id);
+  var b=document.querySelector('#pan button[onclick^="pcont("]');
+  if(b)b.outerHTML='<button class="main" onclick="pedit('+id+')">✏️ تعديل الفاتورة</button>'
+};
+window.pedit=function(id){
+  var g=B.filter(function(b){return b.inv===id});if(!g.length)return;
+  var k=-1;PD.list.forEach(function(d,i){if(d.ed===id)k=i});
+  if(k<0){
+    PD.list.push({n:++PD.n,ed:id,pno:g[0].pno,supp:g[0].supp||"",lines:g.map(function(b){return{pid:b.pid,name:b.name,price:b.price,bid:b.id}})});
+    k=PD.list.length-1
+  }
+  PD.ci=k;svPD();panel("");draw();window.scrollTo(0,0)
+};
+/* حفظ فاتورة بتتعدّل: بيستبدل أصنافها (المتغيّر بس بيتلمس) */
+var _p62=window.psave;
+window.psave=psave=function(){
+  var d=ld("pdraft",null);
+  if(!d||!d.ed)return _p62.apply(this,arguments);
+  if(!d.lines.length){say("الفاتورة فاضية");return}
+  var old=B.filter(function(b){return b.inv===d.ed});
+  if(!old.length){say("الفاتورة الأصلية مش موجودة");return}
+  var h=old[0],now=Date.now(),kept={},aff={};
+  d.lines.forEach(function(l,i){
+    var o=l.bid&&old.find(function(b){return b.id===l.bid});
+    if(o){
+      kept[o.id]=1;
+      if(o.pid!==l.pid||o.price!==l.price||o.name!==l.name){aff[o.pid]=1;aff[l.pid]=1;o.pid=l.pid;o.name=l.name;o.price=l.price}
+      if(o.supp!==d.supp)o.supp=d.supp
+    }else{
+      aff[l.pid]=1;
+      B.push({id:now+i,no:++SQ.b,pid:l.pid,name:l.name,price:l.price,inv:d.ed,pno:h.pno,supp:d.supp,date:h.date})
+    }
+  });
+  old.forEach(function(b){if(!kept[b.id]){aff[b.pid]=1;B.splice(B.indexOf(b),1)}});
+  Object.keys(aff).forEach(function(pid){
+    var j=B.length-1;while(j>=0&&String(B[j].pid)!==pid)j--;
+    var p=P.find(function(x){return String(x.id)===pid});
+    if(j>=0&&p)p.buy=B[j].price
+  });
+  sv("b",B);sv("p",P);sv("sq",SQ);
+  var no=h.pno;
+  pDoClose(PD.ci);
+  say("تم تعديل فاتورة المشتريات رقم "+no)
+};
+window.pdRen=function(o,n){PD.list.forEach(function(d){if(d.supp===o)d.supp=n});svPD()};
+var _d62=drawBuy;drawBuy=function(){
+  _d62();
+  var c=$("pcard");if(!c)return;
+  var e=$("pst");if(e)e.remove();
+  c.insertAdjacentHTML("beforebegin",'<div id="pst" class="flex" style="overflow-x:auto;margin-bottom:10px">'+tabsHtml()+'</div>');
+  var d=ld("pdraft",null);
+  if(d&&d.ed){var h=c.querySelector("h3");if(h)h.textContent="تعديل فاتورة مشتريات رقم "+d.pno}
+};
+})();
+
+/* ===== نسخة 64: اف 5 كمية بس، اف 6 سعر بس، الرجوع لخانة الصنف بعد التعديل، شيل سطر "فاتورة رقم / إجمالي الفاتورة"، العين خمس ثواني ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#topc .card>div:nth-child(1){display:none}';
+document.head.appendChild(css);
+
+/* اف 5 (كمية بس) واف 6 (سعر بس): الخانة التانية بتتخفي، وEnter بيحفظ */
+var _el=editLine;editLine=function(i,w){
+  _el(i,w);
+  if(w!=="q"&&w!=="p")return;
+  var hid=$(w==="q"?"lp":"lq"),keep=$(w==="q"?"lq":"lp");
+  if(hid){hid.style.display="none";var lb=hid.previousElementSibling;if(lb)lb.style.display="none"}
+  if(keep)keep.onkeydown=function(ev){if(ev.key==="Enter"){ev.preventDefault();saveLine(i)}}
+};
+
+/* بعد تعديل الكمية أو السعر: ارجع لخانة الصنف عشان تكمل بالباركود */
+var _sl=saveLine;saveLine=function(i){
+  _sl(i);
+  if(!$("lq")){var go=function(){var e=$("bc");if(e)e.focus()};go();setTimeout(go,80)}
+};
+
+/* العين: الربح يظهر خمس ثواني ويقفل */
+var _eye=eye,eyeT=0;eye=function(){
+  _eye();clearTimeout(eyeT);
+  if(showP)eyeT=setTimeout(function(){
+    if(!showP)return;
+    showP=false;
+    if(tab==="sale")upd();
+    else{var a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))draw()}
+  },5000)
 };
 })();
 </script>
