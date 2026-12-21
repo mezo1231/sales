@@ -324,7 +324,7 @@ function drawSet(){
   '<div class="box"><h3>البيع</h3>'+opt("نوع السعر عند فتح فاتورة",sel2("pm",[["","يسألني كل فاتورة"],["r","قطاعي دايمًا"],["w","جملة دايمًا"],["b","سعر الشراء دايمًا"]],pin||""))+txt("dq","الكمية الافتراضية","1")+opt("إظهار الربح دايمًا",sel2("sp",[["0","لا (بالعين)"],["1","نعم"]],cfg.sp))+opt("تقليل المخزون عند البيع",sel2("st",[["0","لا"],["1","نعم"]],cfg.st))+txt("low","تنبيه لما الكمية تقل عن","5")+"</div>"+
   '<div class="box"><h3>الفاتورة والطباعة</h3>'+txt("n","اسم المحل","")+txt("p","رقم التليفون","")+txt("a","العنوان","")+txt("ft","جملة أسفل الفاتورة (مثلًا: شكرًا لزيارتكم)","")+opt("مقاس الورق",sel2("paper",[["A5","A5"],["A4","A4"],["80","رول 80 مم"]],cfg.paper))+opt("طباعة تلقائية مع حفظ وطباعة",sel2("ap",[["0","لا"],["1","نعم"]],cfg.ap))+'<p class="mute">الطباعة بتشتغل من اللينك المستقل.</p></div>'+
   '<div class="box"><h3>النسخ الاحتياطي</h3>'+opt("تذكير بالنسخة الاحتياطية كل",sel2("bk",[["0","بدون تذكير"],["3","3 أيام"],["7","أسبوع"],["14","أسبوعين"],["30","شهر"]],cfg.bk))+"</div>"+
-  '<div class="box"><button class="del" onclick="resetCfg()">إعادة الإعدادات للوضع الأصلي</button></div>'
+  ''
 }
 function setOpt(k,v){
   if(k==="pm"){pin=v||null;sv("pin",pin);mode=pin}else{cfg[k]=v;sv("cfg",cfg)}
@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=90,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=91,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -607,7 +607,7 @@ function drawSet(){
   '<div class="box"><h3>الفاتورة وطابعة الورق</h3>'+txt("n","اسم المحل","")+txt("p","رقم التليفون","")+txt("a","العنوان","")+txt("ft","جملة أسفل الفاتورة (مثلًا: شكرًا لزيارتكم)","")+opt("مقاس الورق",sel2("paper",[["A4","A4"],["A5","A5"],["A6","A6"],["80","رول 80 مم"],["58","رول 58 مم"]],cfg.paper))+txt("pm2","هامش الورقة (مم)","5")+txt("rfs","حجم خط الفاتورة المطبوعة","14")+opt("طباعة التاريخ",yn("rd",cfg.rd))+opt("طباعة تلقائية مع حفظ وطباعة",yn("ap",cfg.ap))+'<p class="mute">اختيار الطابعة نفسها بيتم من نافذة الطباعة بتاعة المتصفح. والطباعة بتشتغل من اللينك المستقل.</p></div>'+
   '<div class="box"><h3>طابعة الباركود (الملصق)</h3>'+txt("lw","عرض الملصق الواحد (مم)","50")+txt("lh","ارتفاع الملصق (مم)","30")+opt("عدد الملصقات جنب بعض",sel2("lc",[["1","1"],["2","2 (نص ورقة)"],["3","3"],["4","4"]],cfg.lc))+txt("lg","المسافة بين الملصقات (مم)","2")+opt("إظهار اسم الصنف",yn("ln",cfg.ln))+txt("lns","حجم خط اسم الصنف","8")+opt("إظهار السعر",yn("lp",cfg.lp))+txt("lps","حجم خط السعر","11")+opt("السعر المطبوع",sel2("lpt",[["r",ML("r")],["w",ML("w")]],cfg.lpt))+opt("إظهار رقم الباركود",yn("lb",cfg.lb))+txt("lbs","حجم خط رقم الباركود","7")+txt("lbh","ارتفاع خطوط الباركود (مم)","12")+txt("lcp","عدد الملصقات الافتراضي","1")+'<p class="mute">الطباعة من زرار "طباعة ملصق باركود" جوه فتح أي صنف.</p></div>'+
   '<div class="box"><h3>النسخ الاحتياطي</h3>'+opt("تذكير بالنسخة الاحتياطية كل",sel2("bk",[["0","بدون تذكير"],["3","3 أيام"],["7","أسبوع"],["14","أسبوعين"],["30","شهر"]],cfg.bk))+"</div>"+
-  '<div class="box"><button class="del" onclick="resetCfg()">إعادة الإعدادات للوضع الأصلي</button></div>'
+  ''
 }
 function resetCfg(){cfg=Object.assign({},DEFS,{n:cfg.n,p:cfg.p,a:cfg.a});sv("cfg",cfg);applyCfg();draw();say("تمت إعادة الضبط")}
 applyCfg();
@@ -660,7 +660,7 @@ function savePrices(){
     upd();
     if(cur)$("qy").focus();else $("bc").focus()
   }else{
-    if($("bp"))$("bp").focus()
+    if($("bn")){$("bn").focus();$("bn").select()}
   }
 }
 
@@ -3137,6 +3137,23 @@ setTimeout(function(){
   go("sale");
   setTimeout(function(){bar();var c=document.querySelector('#main button[aria-label="كاميرا"]'),v=document.getElementById("vid");if(v)v.muted=true;if(c)c.click()},300)
 },500);
+})();
+</script>
+<script>
+/* ===== نسخة 91: حفظ الشراء ظاهر + F9، وتسطير الفاتورة المطبوعة خفيف ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#colR #pcard{flex-wrap:wrap}#colR #pcard>div{flex:1 1 100%;min-width:0}#colR #pcard h3{white-space:normal}#colR #pcard #psb{width:100%;margin:0}'+
+'#psb::before{content:"F9  ";opacity:.6;font-size:.8em}html.mob #psb::before{content:none}'+
+'@media print{#rcp .tb th,#rcp .tb td{border-color:#bbb!important;border-width:1px!important;background:transparent!important}}';
+document.head.appendChild(css);
+window.addEventListener("keydown",function(e){
+  if(e.key!=="F9"||tab!=="buy")return;
+  var o=document.getElementById("ov"),b=document.getElementById("psb");
+  if((o&&o.style.display==="block")||!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!e.repeat)b.click()
+},true);
 })();
 </script>
 </body>
