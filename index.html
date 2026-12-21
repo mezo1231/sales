@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=88,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=89,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -773,9 +773,10 @@ function invHits(v,qs,raw){
 }
 function listInv(){
   var raw=dig(iq).trim(),qs=invQs(raw),res=[],L=I.slice().sort(function(a,b){return (b.no||0)-(a.no||0)||b.id-a.id});
+  var lk=document.body.classList.contains("lock");if(lk){var td=new Date().toDateString();L=L.filter(function(x){return new Date(x.date).toDateString()===td})}
   if(!raw)L.slice(0,60).forEach(function(v){res.push({v:v,items:[]})});
   else L.forEach(function(v){var m=invHits(v,qs,raw);if(m.ok)res.push({v:v,items:m.items})});
-  $("iht").textContent=raw?"نتايج البحث":"آخر الفواتير";
+  $("iht").textContent=raw?"نتايج البحث":lk?"فواتير اليوم":"آخر الفواتير";
   $("ic").textContent=raw?(res.length+" فاتورة"+(res.length>100?" (المعروض أول 100)":"")):"";
   var h="";
   if(!res.length)h='<p class="mute">'+(raw?"مفيش فواتير مطابقة.":"مفيش فواتير لسه.")+'</p>';
@@ -1852,7 +1853,7 @@ function show(on){
   if(!on){e.textContent="";return}
   if(document.body.classList.contains("lock")&&!ld("ck_perm",{cust:1,cost:1}).cost)return;
   var bc=document.getElementById("bc"),v=bc?bc.value.trim():"",p=cur||(v?lookup(v):null);
-  e.style.fontSize=getComputedStyle(document.getElementById("pr")).fontSize;
+  e.style.fontSize=parseFloat(getComputedStyle(document.getElementById("pr")).fontSize)*1.35+"px";
   e.textContent=p?f(p.buy):""
 }
 document.addEventListener("pointerover",function(e){if(e.pointerType==="mouse"&&e.target.id==="pr")show(true)});
@@ -3092,6 +3093,23 @@ window.addEventListener("keydown",function(e){
   r[i].classList.add("ksel");r[i].scrollIntoView({block:"nearest"})
 },true);
 var _n=newInv;newInv=function(){_n();setTimeout(function(){var b=document.getElementById("bc");if(b)b.focus()},80)};
+})();
+</script>
+<script>
+/* ===== نسخة 89: المؤشر على خانة الصنف (فتح البيع، فاتورة جديدة، بعد الحفظ والطباعة، ومع ضرب الباركود) ===== */
+(function(){
+function free(){var o=document.getElementById("ov");return tab==="sale"&&!(o&&o.style.display==="block")}
+function typing(t){return t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)}
+function fb(){if(!matchMedia("(pointer:fine)").matches)return;[60,350].forEach(function(ms){setTimeout(function(){var b=document.getElementById("bc");if(b&&free()&&!typing(document.activeElement))b.focus()},ms)})}
+var _go=go;go=function(){var r=_go.apply(this,arguments);fb();return r};
+var _n=newInv;newInv=function(){_n();fb()};
+var _a=act;act=function(n){var r=_a.apply(this,arguments);if(n===4||n===9)fb();return r};
+window.addEventListener("afterprint",fb);
+window.addEventListener("keydown",function(e){
+  if(!free()||typing(e.target)||e.ctrlKey||e.altKey||e.metaKey||!e.key||e.key.length!==1||e.key===" ")return;
+  var b=document.getElementById("bc");if(b)b.focus()
+},true);
+fb();
 })();
 </script>
 </body>
