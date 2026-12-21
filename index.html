@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=91,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=93,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1418,7 +1418,7 @@ f=function(n){var v=(Math.round(n*100)/100).toLocaleString(cfg.dg==="ar"?"ar-EG"
 totals=function(){var s=0,p=0,k=0;cart.forEach(function(c){var l=c.sell*c.qty;s+=l;p+=(c.buy>0?l-c.buy*c.qty:0);k+=c.qty});var n=Math.round(s-disc);return{sub:s,net:n,profit:p-disc+(n-(s-disc)),n:cart.length,k:k}};
 rcpHtml=function(r){
   var t=0,rows=r.items.map(function(x,i){var l=x.sell*x.qty;t+=l;return"<tr><td>"+(i+1)+"</td><td>"+esc(x.name)+"</td><td>"+x.qty+"</td><td>"+f(x.sell)+"</td><td>"+f(l)+"</td></tr>"}).join("");
-  return'<h3>فاتورة رقم '+(r.m?"#":"")+r.no+'</h3>'+(cfg.rd==="0"?"":'<div class="mute">'+new Date(r.date).toLocaleString("ar-EG")+"</div>")+'<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'+rows+'</table><div class="tot big" style="justify-content:center"><b>'+f(Math.round(t-(r.disc||0)))+"</b></div>"
+  return'<h3>فاتورة رقم '+(r.m?"#":"")+r.no+'</h3>'+(cfg.rd==="0"?"":'<div class="mute">'+new Date(r.date).toLocaleString("ar-EG")+"</div>")+'<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'+rows+'<tr class="sum"><td colspan="4"></td><td><b>'+f(Math.round(t-(r.disc||0)))+"</b></td></tr></table>"
 };
 
 var ORDER=["bc","qy","pr"];
@@ -3082,16 +3082,6 @@ draw();
 var css=document.createElement("style");
 css.textContent='#pkl .row.ksel{background:#1e8e3e;color:#fff}';
 document.head.appendChild(css);
-window.addEventListener("keydown",function(e){
-  if(!e.target||e.target.id!=="pkq"||["ArrowDown","ArrowUp","Enter"].indexOf(e.key)<0)return;
-  e.preventDefault();e.stopImmediatePropagation();
-  var r=[].slice.call(document.querySelectorAll("#pkl .row"));if(!r.length)return;
-  var i=r.findIndex(function(x){return x.classList.contains("ksel")});
-  if(e.key==="Enter"){if(i>-1)r[i].click();else if(r.length===1)r[0].click();return}
-  if(i>-1)r[i].classList.remove("ksel");
-  i=e.key==="ArrowDown"?Math.min(i+1,r.length-1):Math.max(i-1,0);
-  r[i].classList.add("ksel");r[i].scrollIntoView({block:"nearest"})
-},true);
 var _n=newInv;newInv=function(){_n();setTimeout(function(){var b=document.getElementById("bc");if(b)b.focus()},80)};
 })();
 </script>
@@ -3126,7 +3116,7 @@ function bar(){
   var m=document.getElementById("main"),md=document.getElementById("md"),ib=document.getElementById("ibx");if(!m||!md||!ib)return;
   var b=document.getElementById("mbar");
   if(!b){b=document.createElement("div");b.id="mbar"}
-  if(m.firstChild!==b)m.prepend(b);
+  var tc=document.getElementById("topc");if(tc){if(b.previousElementSibling!==tc)tc.after(b)}else if(m.firstChild!==b)m.prepend(b);
   if(md.parentNode!==b)b.prepend(md);
   [ib.querySelector('button[aria-label="كاميرا"]'),document.getElementById("vmic")].forEach(function(x){if(x&&x.parentNode!==b)b.appendChild(x)})
 }
@@ -3154,6 +3144,80 @@ window.addEventListener("keydown",function(e){
   e.preventDefault();e.stopImmediatePropagation();
   if(!e.repeat)b.click()
 },true);
+})();
+</script>
+<script>
+/* ===== نسخة 92: أسهم وإنتر في كل القوايم، إجمالي الورقة تحت عموده، وشريط السحب فوق ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#rcp .tb tr.sum td{border:0!important;background:transparent!important}#rcp .tb tr.sum b{font-size:1.35em;font-weight:800}'+
+'@media print{#rcp .tb td,#rcp .tb th{font-weight:700!important}}'+
+'#hbar{overflow-x:scroll;overflow-y:hidden;flex:none;height:18px;margin-bottom:4px}#hbar>div{height:1px}'+
+'html:not(.mob) #cb::-webkit-scrollbar:horizontal,html:not(.mob) #ptb::-webkit-scrollbar:horizontal{height:0;display:none}';
+document.head.appendChild(css);
+/* القوايم: خانة البيع والمشتريات ليها معالج قديم، وده لباقي الخانات */
+window.addEventListener("keydown",function(e){
+  var t=e.target,k=e.key;
+  if(!t||t.tagName!=="INPUT"||t.type==="number"||/^(bc|bn|ps)$/.test(t.id)||["ArrowDown","ArrowUp","Enter"].indexOf(k)<0)return;
+  var box=t.closest(".box,#pan,#ov");if(!box)return;
+  var rows=[].filter.call(box.querySelectorAll(".row[onclick]"),function(r){return r.getClientRects().length&&(t.compareDocumentPosition(r)&4)});
+  if(!rows.length)return;
+  var i=rows.findIndex(function(r){return r.classList.contains("hl")});
+  if(k==="Enter"&&i<0)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(k==="Enter"){var lb=/^linkBar/.test(rows[i].getAttribute("onclick"));rows[i].click();if(lb){var y=document.querySelector("#mdl button");if(y)y.focus()}return}
+  if(i>-1)rows[i].classList.remove("hl");
+  i=k==="ArrowDown"?Math.min(i+1,rows.length-1):Math.max(i-1,0);
+  rows[i].classList.add("hl");rows[i].scrollIntoView({block:"nearest"})
+},true);
+/* شريط السحب العرضي فوق */
+var busy=0;
+function hbar(){
+  busy=0;
+  var l=document.getElementById("colL");if(!l||document.documentElement.classList.contains("mob"))return;
+  var sc=l.querySelector("#cb,#ptb"),b=document.getElementById("hbar");
+  if(!b){b=document.createElement("div");b.id="hbar";b.appendChild(document.createElement("div"));
+    b.onscroll=function(){var x=b._sc;if(x&&Math.abs(x.scrollLeft-b.scrollLeft)>1)x.scrollLeft=b.scrollLeft}}
+  if(l.firstChild!==b)l.prepend(b);
+  var need=sc&&sc.scrollWidth>sc.clientWidth+2,d=need?"":"none";
+  if(b.style.display!==d)b.style.display=d;
+  if(!need)return;
+  b._sc=sc;sc.onscroll=function(){if(Math.abs(b.scrollLeft-sc.scrollLeft)>1)b.scrollLeft=sc.scrollLeft};
+  var w=(sc.scrollWidth-sc.clientWidth+b.clientWidth)+"px";
+  if(b.firstChild.style.width!==w)b.firstChild.style.width=w
+}
+function later(){if(!busy){busy=1;setTimeout(hbar,80)}}
+new MutationObserver(later).observe(document.getElementById("main"),{childList:true,subtree:true});
+window.addEventListener("resize",later);later();
+})();
+</script>
+<script>
+/* ===== نسخة 93: ضبط مقسّم لأجزاء، تنظيف السحابة مخفي عن الكاشير، وصف الأزرار تحت الإجمالي على الموبايل ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='body.lock .box:has(button[onclick="cleanTomb()"]){display:none}'+
+'.sg{border:2px solid var(--accent);border-radius:18px;padding:8px;margin:22px 0;background:rgba(18,112,95,.05)}'+
+'.sgh{background:var(--accent);color:var(--accent-ink);font-weight:800;padding:9px 14px;border-radius:12px;margin:-2px -2px 10px;font-size:1.05em}';
+document.head.appendChild(css);
+var G=[["🎨 العرض والأسماء",["العرض","أسماء الأسعار في شاشة البيع"]],
+["🛒 شاشة البيع",["البيع","اللي يظهر في صفحة البيع"]],
+["🧾 الفاتورة الورقية",["الفاتورة وطابعة الورق","سطور الفاتورة"]],
+["🏷️ الباركود والملصقات",["طابعة الباركود (الملصق)","الاستيكر"]],
+["💾 النسخ الاحتياطي",["النسخ الاحتياطي"]]];
+var _ds=drawSet;drawSet=function(){_ds();
+  var m=document.getElementById("main");if(!m||m.querySelector(".sg"))return;
+  var bx=[].slice.call(m.querySelectorAll(":scope>.box")),by={};
+  bx.forEach(function(b){var h=b.querySelector("h3");if(h)by[h.textContent.trim()]=b});
+  var used=[];
+  G.forEach(function(g){
+    var sec=document.createElement("div");sec.className="sg";
+    sec.innerHTML='<div class="sgh">'+g[0]+'</div>';
+    g[1].forEach(function(t){if(by[t]){sec.appendChild(by[t]);used.push(by[t])}});
+    if(sec.children.length>1)m.appendChild(sec)
+  });
+  var rest=bx.filter(function(b){return used.indexOf(b)<0});
+  if(rest.length){var o=document.createElement("div");o.className="sg";o.innerHTML='<div class="sgh">⚙️ إعدادات تانية</div>';rest.forEach(function(b){o.appendChild(b)});m.appendChild(o)}
+};
 })();
 </script>
 </body>
