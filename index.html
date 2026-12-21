@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=86,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=87,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1417,7 +1417,7 @@ f=function(n){var v=(Math.round(n*100)/100).toLocaleString(cfg.dg==="ar"?"ar-EG"
 totals=function(){var s=0,p=0,k=0;cart.forEach(function(c){var l=c.sell*c.qty;s+=l;p+=(c.buy>0?l-c.buy*c.qty:0);k+=c.qty});var n=Math.round(s-disc);return{sub:s,net:n,profit:p-disc+(n-(s-disc)),n:cart.length,k:k}};
 rcpHtml=function(r){
   var t=0,rows=r.items.map(function(x,i){var l=x.sell*x.qty;t+=l;return"<tr><td>"+(i+1)+"</td><td>"+esc(x.name)+"</td><td>"+x.qty+"</td><td>"+f(x.sell)+"</td><td>"+f(l)+"</td></tr>"}).join("");
-  return'<h3>فاتورة رقم '+(r.m?"#":"")+r.no+'</h3>'+(cfg.rd==="0"?"":'<div class="mute">'+new Date(r.date).toLocaleString("ar-EG")+"</div>")+'<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'+rows+'</table><div class="tot big"><b>الإجمالي</b><b>'+f(Math.round(t-(r.disc||0)))+"</b></div>"
+  return'<h3>فاتورة رقم '+(r.m?"#":"")+r.no+'</h3>'+(cfg.rd==="0"?"":'<div class="mute">'+new Date(r.date).toLocaleString("ar-EG")+"</div>")+'<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'+rows+'</table><div class="tot big" style="justify-content:center"><b>'+f(Math.round(t-(r.disc||0)))+"</b></div>"
 };
 
 var ORDER=["bc","qy","pr"];
@@ -1474,7 +1474,7 @@ document.head.appendChild(css);
 DEFS.pm2="2";if(!cfg.pm2||cfg.pm2==="5"){cfg.pm2="2";sv("cfg",cfg)}
 
 var _r=rcpHtml;rcpHtml=function(r){var d=new Date(r.date);
-  return _r(r).replace(/<div class="mute">[^<]*<\/div>(?=<table)/,'<div class="mute dt"><span>'+d.toLocaleDateString("ar-EG")+'</span><span>'+d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})+'</span></div>')};
+  return _r(r).replace(/<div class="mute">[^<]*<\/div>(?=<table)/,'<div class="mute dt"><span dir="ltr">'+d.toLocaleDateString("en-GB")+'</span><span dir="ltr">'+d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})+'</span></div>')};
 
 function dr(){var d=ld("pdraft",null);return d&&d.lines?d:{supp:"",lines:[]}}
 function keep(d){sv("pdraft",d)}
@@ -2083,13 +2083,14 @@ function layout(){
   if(!$i("colR")){
     var R=document.createElement("div"),L=document.createElement("div");R.id="colR";L.id="colL";
     var e={};["st","topc","md","srow","ibx","pan","cb","pcard","psup","pbox","ptb","blg","pst"].forEach(function(k){e[k]=$i(k)});var sc=m.querySelector(".sc");
-    if(sale){R.append(e.st,e.topc,e.md,sc,e.srow);L.append(e.ibx,e.pan,e.cb)}
-    else{R.append(e.pst||"",e.pcard,e.psup,sc,e.blg);L.append(e.pbox,e.pan,e.ptb)}
+    if(sale){R.append(e.topc,e.md,sc,e.srow);L.append(e.ibx,e.pan,e.cb)}
+    else{R.append(e.pcard,e.psup,sc,e.blg);L.append(e.pbox,e.pan,e.ptb)}
     m.append(R,L)
   }
   m.classList.add("w2");
   var R2=$i("colR"),L2=$i("colL");
-  [].slice.call(m.children).forEach(function(c){if(c!==R2&&c!==L2)R2.appendChild(c)});
+  [].slice.call(m.children).forEach(function(c){if(c!==R2&&c!==L2&&c.id!=="st"&&c.id!=="pst")R2.appendChild(c)});
+  var tb=$i("st")||$i("pst");if(tb&&(tb.parentNode!==m||m.firstChild!==tb))m.prepend(tb);
   var zz=parseFloat(document.body.style.zoom)||1;m.style.height=Math.max(300,(window.innerHeight-m.getBoundingClientRect().top-12)/zz)+"px";
   if(inM&&ae.focus)ae.focus()
 }
@@ -3058,6 +3059,20 @@ css.textContent='@media print{#rcp .mute{font-size:1em!important;font-weight:700
 '#colR .sxb{flex-wrap:wrap;gap:6px}#colR .sxb button{flex:none;width:auto;height:auto;min-height:0;font-size:.65em;padding:6px 10px}'+
 '#colR .sc:not(.sx){display:flex;flex-wrap:wrap;gap:6px}#colR .sc:not(.sx) button{width:auto;min-height:0;font-size:.65em;padding:6px 10px}';
 document.head.appendChild(css);
+})();
+</script>
+<script>
+/* ===== نسخة 87: شريط الفواتير بعرض الشاشة، ومفيش مايك على الكمبيوتر ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='@media (hover:hover) and (pointer:fine){#vmic{display:none!important}}'+
+'#main.w2{display:grid!important;grid-template-columns:min(330px,33.333%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;row-gap:8px}'+
+'@media (max-width:899px){#main.w2{grid-template-columns:min(290px,33.333%) minmax(0,1fr)}}'+
+'#main.w2>#st,#main.w2>#pst{grid-column:1/-1;grid-row:1;min-width:0;margin-bottom:0!important}'+
+'#main.w2>#colR{grid-column:1;grid-row:2;min-height:0}#main.w2>#colL{grid-column:2;grid-row:2;min-height:0}';
+document.head.appendChild(css);
+var _d=draw;draw=function(){_d();dispatchEvent(new Event("resize"))};
+draw();
 })();
 </script>
 </body>
