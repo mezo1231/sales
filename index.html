@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=84,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=86,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1818,7 +1818,7 @@ if(tab==="sale"&&document.getElementById("md")){fix();upd()}
 /* ===== نسخة 48: عرض كامل على الشاشة الكبيرة + أسهم فوق/تحت في اقتراحات البحث ===== */
 (function(){
 var css=document.createElement("style");
-css.textContent='@media (min-width:760px){body{max-width:none}}.row.hl{outline:3px solid var(--accent);outline-offset:-3px;border-radius:10px;background:var(--bg)}';
+css.textContent='@media (min-width:760px), (min-width:500px) and (hover:hover) and (pointer:fine){body{max-width:none}}.row.hl{outline:3px solid var(--accent);outline-offset:-3px;border-radius:10px;background:var(--bg)}';
 document.head.appendChild(css);
 var MAP={bc:"sg",bn:"bsg"};
 document.addEventListener("keydown",function(e){
@@ -1941,7 +1941,7 @@ var css=document.createElement("style");
 css.textContent='#topc .card{display:grid;grid-template-columns:1fr auto;grid-template-areas:"t n" "c n" "p n";align-items:center;column-gap:12px;row-gap:0;padding:8px 14px}'+
 '#topc .card>div:nth-child(1){grid-area:t;font-size:.65em}#topc .card>div:nth-child(3){grid-area:c;font-size:.65em}#topc .card>.tot{grid-area:p;padding:0}#topc .card .n{grid-area:n;font-size:2.4em;line-height:1.1}'+
 '.sc.sx{display:block}.sxs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sxs button{padding:6px 10px;font-size:.65em;min-height:0;width:auto;text-align:center}.sxs button b{margin-left:4px}'+
-'.sxb{display:flex;gap:8px}.sxb button{flex:1;height:52px;text-align:center;font-size:1.05em;white-space:nowrap}@media (min-width:760px){.sxb button{font-size:.85em}}'+
+'.sxb{display:flex;gap:8px}.sxb button{flex:1;height:52px;text-align:center;font-size:1.05em;white-space:nowrap}@media (min-width:760px), (min-width:500px) and (hover:hover) and (pointer:fine){.sxb button{font-size:.85em}}'+
 '#cb td,#cb th{padding:6px 4px}';
 document.head.appendChild(css);
 function fixBtns(){
@@ -2048,7 +2048,7 @@ var _a5=act;act=function(n){if(n===2&&(tab==="sale"||tab==="buy")){openMove();re
 /* ===== نسخة 56: شكل عمودين للكمبيوتر (900 بكسل فأكتر) في البيع والمشتريات ===== */
 (function(){
 var css=document.createElement("style");
-css.textContent='@media (max-width:899px){#colR{flex-basis:min(290px,33.333%)}}@media (min-width:760px){'+
+css.textContent='@media (max-width:899px){#colR{flex-basis:min(290px,33.333%)}}@media (min-width:760px), (min-width:500px) and (hover:hover) and (pointer:fine){'+
 '#main.w2{display:flex;gap:10px;align-items:stretch}'+
 '#colR{flex:0 0 min(330px,33.333%);display:flex;flex-direction:column;gap:8px;min-width:0;overflow:auto}'+
 '#colL{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}'+
@@ -2063,7 +2063,7 @@ css.textContent='@media (max-width:899px){#colR{flex-basis:min(290px,33.333%)}}@
 '#colL #pbox #pgrid{display:contents}#colL #pbox #pgrid>div{grid-column:1;grid-row:6}#colL #pbox #pgrid>button{grid-column:2;grid-row:6;width:auto;padding:0 16px}'+
 '}';
 document.head.appendChild(css);
-var mq=window.matchMedia("(min-width:760px)");
+var mq=window.matchMedia("(min-width:760px), (min-width:500px) and (hover:hover) and (pointer:fine)");
 function $i(x){return document.getElementById(x)}
 function unwrap(m){
   var R=$i("colR");if(!R)return;
@@ -2103,7 +2103,7 @@ layout();
 /* ===== نسخة 59: تأكيد ثاني قبل الحفظ/الطباعة للأصناف الخسرانة والأصناف من غير سعر شراء + تنضيف صفحة المشتريات ===== */
 (function(){
 var css=document.createElement("style");
-css.textContent='@media (min-width:760px){#pcard h3{white-space:nowrap}#pcard{padding:8px 14px}#pdl td,#pdl th{padding:3px 6px}#pdl button{height:30px;min-height:0;width:44px;padding:0;font-size:.8em}}'+
+css.textContent='@media (min-width:760px), (min-width:500px) and (hover:hover) and (pointer:fine){#pcard h3{white-space:nowrap}#pcard{padding:8px 14px}#pdl td,#pdl th{padding:3px 6px}#pdl button{height:30px;min-height:0;width:44px;padding:0;font-size:.8em}}'+
 '.lw li{margin:2px 0}.lw ul{margin:4px 18px 8px 0;padding:0}';
 document.head.appendChild(css);
 var ok=false;
@@ -2353,7 +2353,7 @@ wipe=function(){xs();I=[];sv("i",I);SQ.s=0;sv("sq",SQ);confirmDel=0;say("تم م
 (function(){
 var st=document.createElement("style");
 st.textContent=
-'@media (max-width:759px){'+
+'@media (max-width:759px) and (hover:none), (max-width:499px){'+
 'html,body{zoom:1!important;width:100%;max-width:100%;overflow-x:hidden}'+
 'body{margin:0!important;box-sizing:border-box}'+
 '#main,#main>*{min-width:0;max-width:100%;box-sizing:border-box}'+
@@ -3048,6 +3048,16 @@ var _ds=drawSet;drawSet=function(){_ds();
   var b=$("main").querySelector(".box:last-of-type");if(b)b.insertAdjacentHTML("beforebegin",h);else $("main").insertAdjacentHTML("beforeend",h)};
 var _d=draw;draw=function(){_d();cls()};
 draw()
+})();
+</script>
+<script>
+/* ===== نسخة 86: إجمالي وتاريخ الورقة، وأحجام زراير العمود ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='@media print{#rcp .mute{font-size:1em!important;font-weight:700!important}#rcp .tot,#rcp .tot span,#rcp .tot b{font-size:1.35em!important;font-weight:800!important}#rcp .tot span b,#rcp .tot b span{font-size:1em!important}}'+
+'#colR .sxb{flex-wrap:wrap;gap:6px}#colR .sxb button{flex:none;width:auto;height:auto;min-height:0;font-size:.65em;padding:6px 10px}'+
+'#colR .sc:not(.sx){display:flex;flex-wrap:wrap;gap:6px}#colR .sc:not(.sx) button{width:auto;min-height:0;font-size:.65em;padding:6px 10px}';
+document.head.appendChild(css);
 })();
 </script>
 </body>
