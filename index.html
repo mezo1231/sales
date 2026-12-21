@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=89,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=90,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2382,7 +2382,7 @@ function fitN(){
   var els=document.querySelectorAll("#topc .card .n");
   for(var i=0;i<els.length;i++){
     var e=els[i],c=e.parentNode;e.style.fontSize="";
-    var fs=parseFloat(getComputedStyle(e).fontSize)||24,lim=e.closest("#colR")?c.clientWidth-36:c.clientWidth*0.62,n=0;
+    var fs=parseFloat(getComputedStyle(e).fontSize)||24,lim=e.closest("#colR")||document.documentElement.classList.contains("mob")?c.clientWidth-36:c.clientWidth*0.62,n=0;
     while(e.scrollWidth>lim&&fs>14&&n++<40){fs-=2;e.style.fontSize=fs+"px"}
   }
 }
@@ -3110,6 +3110,33 @@ window.addEventListener("keydown",function(e){
   var b=document.getElementById("bc");if(b)b.focus()
 },true);
 fb();
+})();
+</script>
+<script>
+/* ===== نسخة 90 (موبايل بس): صف أزرار واحد فوق، والتطبيق يفتح على كاميرا الباركود ===== */
+(function(){
+if(!document.documentElement.classList.contains("mob"))return;
+var css=document.createElement("style");
+css.textContent='#mbar{display:flex;gap:4px;margin-bottom:8px;align-items:stretch}#mbar #md{display:contents!important}'+
+'#mbar button{flex:1 1 0!important;min-width:0!important;width:auto!important;height:48px!important;min-height:0!important;margin:0!important;padding:0!important}'+
+'html.mob #topc .card{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"t" "n" "c" "p"!important}html.mob #topc .card .n{justify-self:center}';
+document.head.appendChild(css);
+function bar(){
+  if(tab!=="sale")return;
+  var m=document.getElementById("main"),md=document.getElementById("md"),ib=document.getElementById("ibx");if(!m||!md||!ib)return;
+  var b=document.getElementById("mbar");
+  if(!b){b=document.createElement("div");b.id="mbar"}
+  if(m.firstChild!==b)m.prepend(b);
+  if(md.parentNode!==b)b.prepend(md);
+  [ib.querySelector('button[aria-label="كاميرا"]'),document.getElementById("vmic")].forEach(function(x){if(x&&x.parentNode!==b)b.appendChild(x)})
+}
+var _d=draw;draw=function(){_d();bar()};
+new MutationObserver(function(){setTimeout(bar,0)}).observe(document.getElementById("main"),{childList:true});
+setTimeout(function(){
+  var o=document.getElementById("ov");if(o&&o.style.display==="block")return;
+  go("sale");
+  setTimeout(function(){bar();var c=document.querySelector('#main button[aria-label="كاميرا"]'),v=document.getElementById("vid");if(v)v.muted=true;if(c)c.click()},300)
+},500);
 })();
 </script>
 </body>
