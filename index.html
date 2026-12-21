@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=82,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=84,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1397,7 +1397,7 @@ drawSet=function(){
 
 /* ---- تكبير بعجلة الماوس + Ctrl بخطوات 5% ---- */
 var z=ld("uiz",100);
-function zm(){document.body.style.zoom=z/100}
+function zm(){document.body.style.zoom=z/100;try{window.dispatchEvent(new Event("resize"))}catch(e){}}
 zm();
 window.addEventListener("wheel",function(e){if(!e.ctrlKey)return;e.preventDefault();z=Math.min(200,Math.max(30,z+(e.deltaY<0?5:-5)));sv("uiz",z);zm();say(z+"%")},{passive:false});
 
@@ -2048,19 +2048,19 @@ var _a5=act;act=function(n){if(n===2&&(tab==="sale"||tab==="buy")){openMove();re
 /* ===== نسخة 56: شكل عمودين للكمبيوتر (900 بكسل فأكتر) في البيع والمشتريات ===== */
 (function(){
 var css=document.createElement("style");
-css.textContent='@media (max-width:899px){#colR{flex-basis:290px}#colL #ibx{grid-template-columns:minmax(0,1fr) 74px 98px auto}#colL #pbox{grid-template-columns:minmax(0,1fr) 110px auto}}@media (min-width:760px){'+
+css.textContent='@media (max-width:899px){#colR{flex-basis:min(290px,33.333%)}}@media (min-width:760px){'+
 '#main.w2{display:flex;gap:10px;align-items:stretch}'+
-'#colR{flex:0 0 330px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow:auto}'+
+'#colR{flex:0 0 min(330px,33.333%);display:flex;flex-direction:column;gap:8px;min-width:0;overflow:auto}'+
 '#colL{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}'+
 '#colL>#cb,#colL>#ptb{flex:1;min-height:0;overflow:auto}#colL>#ibx,#colL>#pbox{flex:none;align-content:start}'+
 '#colR>#srow{display:none}#colR #md{display:flex;flex-direction:row;gap:6px;width:auto}#colR #md button{flex:1;min-height:44px}#colR #st{margin-bottom:0!important}'+
-'#colL #ibx{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr) minmax(0,1.3fr) auto;column-gap:8px;align-items:end}'+
-'#colL #ibx>.mute:first-child{grid-column:1;grid-row:1}#colL #ibx>.flex{grid-column:1;grid-row:2}#colL #ibx>#sg,#colL #ibx>#info{grid-column:1/-1}'+
-'#colL #ibx .grid{display:contents}#colL #ibx .grid>div:nth-child(1){grid-column:2;grid-row:1/3}#colL #ibx .grid>div:nth-child(2){grid-column:3;grid-row:1/3}'+
-'#colL #ibx #addc{grid-column:4;grid-row:1/3;width:auto}#colL #addc button.main{width:auto;padding:0 16px}'+
-'#colL #pbox{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1.4fr) auto;column-gap:8px;align-items:end}'+
-'#colL #pbox>.mute:first-child{grid-column:1;grid-row:1}#colL #pbox>.flex{grid-column:1;grid-row:2}#colL #pbox>#psd,#colL #pbox>#bsg,#colL #pbox>#bsel{grid-column:1/-1}'+
-'#colL #pbox #pgrid{display:contents}#colL #pbox #pgrid>div{grid-column:2;grid-row:1/3}#colL #pbox #pgrid>button{grid-column:3;grid-row:1/3;width:auto;padding:0 16px}'+
+'#colL #ibx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;column-gap:8px;row-gap:6px;align-items:end}'+
+'#colL #ibx>.mute:first-child{grid-column:1/-1;grid-row:1}#colL #ibx>.flex{grid-column:1/-1;grid-row:2}#colL #ibx>#sg{grid-column:1/-1;grid-row:3}#colL #ibx>#info{grid-column:1/-1;grid-row:4}'+
+'#colL #ibx .grid{display:contents}#colL #ibx .grid>div:nth-child(1){grid-column:1;grid-row:5}#colL #ibx .grid>div:nth-child(2){grid-column:2;grid-row:5}'+
+'#colL #ibx #addc{grid-column:3;grid-row:5;width:auto}#colL #addc button.main{width:auto;padding:0 16px}'+
+'#colL #pbox{display:grid;grid-template-columns:minmax(0,260px) auto minmax(0,1fr);column-gap:8px;row-gap:6px;align-items:end}'+
+'#colL #pbox>.mute:first-child{grid-column:1/-1;grid-row:1}#colL #pbox>.flex{grid-column:1/-1;grid-row:2}#colL #pbox>#psd{grid-column:1/-1;grid-row:3}#colL #pbox>#bsg{grid-column:1/-1;grid-row:4}#colL #pbox>#bsel{grid-column:1/-1;grid-row:5}'+
+'#colL #pbox #pgrid{display:contents}#colL #pbox #pgrid>div{grid-column:1;grid-row:6}#colL #pbox #pgrid>button{grid-column:2;grid-row:6;width:auto;padding:0 16px}'+
 '}';
 document.head.appendChild(css);
 var mq=window.matchMedia("(min-width:760px)");
@@ -2085,11 +2085,12 @@ function layout(){
     var e={};["st","topc","md","srow","ibx","pan","cb","pcard","psup","pbox","ptb","blg","pst"].forEach(function(k){e[k]=$i(k)});var sc=m.querySelector(".sc");
     if(sale){R.append(e.st,e.topc,e.md,sc,e.srow);L.append(e.ibx,e.pan,e.cb)}
     else{R.append(e.pst||"",e.pcard,e.psup,sc,e.blg);L.append(e.pbox,e.pan,e.ptb)}
-    m.append(R,L);m.classList.add("w2")
+    m.append(R,L)
   }
+  m.classList.add("w2");
   var R2=$i("colR"),L2=$i("colL");
   [].slice.call(m.children).forEach(function(c){if(c!==R2&&c!==L2)R2.appendChild(c)});
-  m.style.height=Math.max(300,window.innerHeight-m.getBoundingClientRect().top-12)+"px";
+  var zz=parseFloat(document.body.style.zoom)||1;m.style.height=Math.max(300,(window.innerHeight-m.getBoundingClientRect().top-12)/zz)+"px";
   if(inM&&ae.focus)ae.focus()
 }
 new MutationObserver(function(){layout()}).observe($i("main"),{childList:true});
@@ -2851,7 +2852,7 @@ function review(text){
     else{var af=autofix(items);items=af.items;if(af.n)info='<div class="mute">'+af.n+" من "+items.length+" اتصلّحوا من اللي البرنامج اتعلمه من المورد ده. راجع الباقي.</div>"}
   }catch(e){}}
   window._ocv=items.join("\n");
-  askBox('<b>الأصناف اللي قريتها ('+items.length+')</b>'+info+'<div class="mute">راجع الأسماء، صلّح الغلط وامسح السطور الغلط. سطر لكل صنف.</div><textarea id="octa" rows="10" style="width:100%;box-sizing:border-box;direction:rtl;font-size:.85em" oninput="window._ocv=this.value">'+esc(window._ocv)+'</textarea>',
+  askBox('<b>الأصناف اللي قريتها ('+items.length+')</b>'+info+'<div class="mute">راجع الأسماء، صلّح الغلط وامسح السطور الغلط. سطر لكل صنف.</div><textarea id="octa" rows="10" style="width:100%;box-sizing:border-box;direction:rtl;font-size:.85em" oninput="window._ocv=this.value;ocChk(this.value)">'+esc(window._ocv)+'</textarea><div id="octw">'+warnHtml(window._ocv)+'</div>',
   [["ابدأ الإدخال صنف صنف",startQ,"main"],["إلغاء",null]])
 }
 function run(file,langs){
@@ -2923,6 +2924,18 @@ function learn(raw,p){
   var M=ld(MK,{});if(!M||typeof M!=="object")M={};
   M[sk]=M[sk]||{};M[sk][k]=p.id;sv(MK,M)
 }
+function learnedP(t){
+  var sk=supKey();if(!sk)return null;
+  var M=ld(MK,{}),id=M&&M[sk]?M[sk][lk(t)]:null;
+  if(id==null)return null;
+  return P.find(function(x){return x.id==id})||null
+}
+function warnHtml(v){
+  var t=String(v||""),ar=(t.match(/[\u0600-\u06FF]/g)||[]).length,la=(t.match(/[A-Za-z]/g)||[]).length;
+  if(la>=20&&ar<la*.25)return'<div class="bad" style="margin:6px 0">⚠ النص ده أغلبه حروف إنجليزي مش أسماء عربي. لو لصقته من ملف PDF يبقى الملف بوّظ الحروف العربي وقت النسخ، فجرّب تنسخ من الأصل (إكسل مثلاً) مش من PDF. لو الأسماء إنجليزي فعلاً تجاهل التحذير.</div>';
+  return""
+}
+window.ocChk=function(v){var e=$g("octw");if(e)e.innerHTML=warnHtml(v)};
 function autofix(items){
   var sk=supKey(),M=ld(MK,{}),T=sk&&M&&M[sk]||{},out=items.slice(),n=0;
   items.forEach(function(t,i){
@@ -2944,10 +2957,12 @@ function step(){
   if(Q.i>=Q.items.length){sv(KEY,null);bar();say("خلصت قايمة الأصناف");return}
   if(!bar())return;
   var bn=$g("bn"),bp=$g("bp");if(!bn)return;
-  bsel=null;bn.value=Q.items[Q.i];if(bp)bp.value="";
+  var lp=null;try{lp=learnedP(Q.items[Q.i])}catch(e){}
+  bsel=null;bn.value=lp?lp.name:Q.items[Q.i];if(bp)bp.value="";
   try{bsug(bn.value)}catch(e){}
   var n=typeof nz==="function"?nz(bn.value):bn.value,m=P.filter(function(p){return(typeof nz==="function"?nz(p.name):p.name)===n});
-  if(m.length===1){try{bpick(m[0].id)}catch(e){}}
+  if(lp){try{bpick(lp.id)}catch(e){}}
+  else if(m.length===1){try{bpick(m[0].id)}catch(e){}}
   else if(!m.length){try{fz(bn.value)}catch(e){}}
 }
 function show(force){
