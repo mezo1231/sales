@@ -2380,7 +2380,7 @@ function fitN(){
   var els=document.querySelectorAll("#topc .card .n");
   for(var i=0;i<els.length;i++){
     var e=els[i],c=e.parentNode;e.style.fontSize="";
-    var fs=parseFloat(getComputedStyle(e).fontSize)||24,lim=c.clientWidth*0.62,n=0;
+    var fs=parseFloat(getComputedStyle(e).fontSize)||24,lim=e.closest("#colR")?c.clientWidth-36:c.clientWidth*0.62,n=0;
     while(e.scrollWidth>lim&&fs>14&&n++<40){fs-=2;e.style.fontSize=fs+"px"}
   }
 }
@@ -3016,6 +3016,38 @@ try{btn();show(false)}catch(e){}
 var st=document.createElement("style");
 st.textContent='html.mob .flex:has(>#bn){flex-wrap:wrap}html.mob .flex>#bn{order:-1;flex:1 1 100%;min-width:0}html.mob .flex:has(>#bn)>button{flex:1 1 0;min-width:0;padding:8px 4px}';
 document.head.appendChild(st);
+})();
+</script>
+<script>
+/* ===== نسخة 85: الإجمالي ما يتداراش، طباعة سودا، التحكم في اللي بيظهر في البيع ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#colR #topc .card{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "n" "c" "p"}#colR #topc .card .n{justify-self:center}'+
+'@media print{#rcp,#rcp *{color:#000!important;-webkit-text-fill-color:#000;opacity:1!important;border-color:#000!important}}'+
+'body.nodisc .tot:has(input[onchange^="setDisc"]){display:none}body.nocnt #topc .card>div:nth-child(3){display:none}body.nopf #topc .card>.tot{display:none}';
+document.head.appendChild(css);
+var K=["vr","vw","vb","vsd","vsp","vdc","vcn","vpf"];
+K.forEach(function(k){DEFS[k]="1";if(cfg[k]==null)cfg[k]="1"});
+function on(k){return cfg[k]!=="0"}
+function vis(m){if(m==="w")return on("vw");if(m==="b")return on("vb");return on("vr")||!on("vw")}
+function fix(){if(mode&&!vis(mode))mode=vis("r")?"r":"w"}
+var _dm=drawModes;drawModes=function(){if(!mode)mode=pin||"r";fix();_dm();
+  var e=$("md");if(!e)return;["r","w","b"].forEach(function(m){var b=e.querySelector('button[onclick="setMode(\''+m+'\')"]');if(b&&!vis(m))b.style.display="none"})};
+var _sm=setMode;setMode=function(m){_sm(vis(m)?m:(vis("r")?"r":"w"))};
+sug=function(v){
+  var e=$("sg");if($("info"))$("info").textContent="";
+  if(!v.trim()){e.innerHTML="";return}
+  var m=find(v,300);
+  e.innerHTML=m.map(function(p){var l=[];
+    if(on("vsd")){if(showP&&on("vb"))l.push("شراء "+f(p.buy));if(on("vw"))l.push(esc(ML("w"))+" "+f(p.whole));if(vis("r"))l.push(esc(ML("r"))+" "+f(p.sell))}
+    return'<div class="row" style="cursor:pointer" onclick="pickId('+p.id+')"><div><b>'+esc(p.name)+'</b>'+(l.length?'<div class="mute">'+l.join(" | ")+'</div>':"")+'</div>'+(on("vsp")?'<b>'+f(priceOf(p))+'</b>':"")+'</div>'}).join("")+(m.length>=300?'<div class="mute">كمّل كتابة عشان النتايج تقل</div>':"")
+};
+function cls(){var c=document.body.classList;c.toggle("nodisc",!on("vdc"));c.toggle("nocnt",!on("vcn"));c.toggle("nopf",!on("vpf"))}
+var _ds=drawSet;drawSet=function(){_ds();
+  var h='<div class="box" id="vbox"><h3>اللي يظهر في صفحة البيع</h3>'+[["vr","سعر "+ML("r")],["vw","سعر "+ML("w")],["vb",ML("b")],["vsd","الأسعار تحت اسم الصنف في البحث"],["vsp","السعر الكبير جنب الصنف في البحث"],["vdc","خانة الخصم"],["vcn","عدد الأصناف والقطع"],["vpf","سطر الربح"]].map(function(x){return opt(esc(x[1]),sel2(x[0],[["1","يظهر"],["0","يختفي"]],cfg[x[0]]||"1"))}).join("")+'</div>';
+  var b=$("main").querySelector(".box:last-of-type");if(b)b.insertAdjacentHTML("beforebegin",h);else $("main").insertAdjacentHTML("beforeend",h)};
+var _d=draw;draw=function(){_d();cls()};
+draw()
 })();
 </script>
 </body>
