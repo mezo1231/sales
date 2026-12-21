@@ -404,7 +404,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=87,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=88,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -419,7 +419,7 @@ pick=function(p){
   if(!mode){pendingP=p;pickMode();return}
   _pk(p);
   var s=cfg.st==="1"?" | متاح: "+p.qty+(p.qty<=(+cfg.low)?" ⚠ قليل":""):"";
-  $("info").textContent=(showP?"شراء "+f(p.buy)+" | ":"")+ML("w")+" "+f(p.whole)+" | "+ML("r")+" "+f(p.sell)+s
+  $("info").textContent=s.replace(/^ \| /,"")
 };
 setMode=function(m){_sm(m);if(pendingP){var p=pendingP;pendingP=null;pick(p)}};
 function rowTap(i){var n=Date.now();if(li===i&&n-lt<500){lt=0;li=-1;editLine(i);return}li=i;lt=n;selL(i)}
@@ -655,7 +655,7 @@ function savePrices(){
   if(peS.ctx==="sale"){
     if(cur&&cur.id==p.id){
       $("pr").value=priceOf(p)||"";
-      $("info").textContent=(showP?"شراء "+f(p.buy)+" | ":"")+ML("w")+" "+f(p.whole)+" | "+ML("r")+" "+f(p.sell)+(cfg.st==="1"?" | متاح: "+p.qty+(p.qty<=(+cfg.low)?" ⚠ قليل":""):"")
+      $("info").textContent=(cfg.st==="1"?"متاح: "+p.qty+(p.qty<=(+cfg.low)?" ⚠ قليل":""):"")
     }
     upd();
     if(cur)$("qy").focus();else $("bc").focus()
@@ -1845,7 +1845,7 @@ document.addEventListener("keydown",function(e){
 (function(){
 var css=document.createElement("style");
 css.textContent='@media screen{body *{font-weight:800!important;-webkit-text-stroke:.4px currentColor}::placeholder{font-weight:400!important;-webkit-text-stroke:0!important}svg *{-webkit-text-stroke:0!important}}'+
-'#addc{display:flex;flex-direction:column;justify-content:flex-end}#bpl{min-height:1.5em;white-space:nowrap}#addc button.main{height:46px;padding:0;width:100%}';
+'#addc{display:flex;flex-direction:column;justify-content:flex-end}#addc{position:relative}#bpl{position:absolute;bottom:100%;left:0;white-space:nowrap;pointer-events:none}#addc button.main{height:46px;padding:0;width:100%}';
 document.head.appendChild(css);
 function show(on){
   var e=document.getElementById("bpl");if(!e)return;
@@ -1853,7 +1853,7 @@ function show(on){
   if(document.body.classList.contains("lock")&&!ld("ck_perm",{cust:1,cost:1}).cost)return;
   var bc=document.getElementById("bc"),v=bc?bc.value.trim():"",p=cur||(v?lookup(v):null);
   e.style.fontSize=getComputedStyle(document.getElementById("pr")).fontSize;
-  e.textContent=p?"سعر الشراء "+f(p.buy):""
+  e.textContent=p?f(p.buy):""
 }
 document.addEventListener("pointerover",function(e){if(e.pointerType==="mouse"&&e.target.id==="pr")show(true)});
 document.addEventListener("pointerout",function(e){if(e.target.id==="pr")show(false)});
@@ -3073,6 +3073,25 @@ css.textContent='@media (hover:hover) and (pointer:fine){#vmic{display:none!impo
 document.head.appendChild(css);
 var _d=draw;draw=function(){_d();dispatchEvent(new Event("resize"))};
 draw();
+})();
+</script>
+<script>
+/* ===== نسخة 88: أسهم وإنتر في "اختيار صنف موجود"، والفاتورة الجديدة تقف على خانة الصنف ===== */
+(function(){
+var css=document.createElement("style");
+css.textContent='#pkl .row.ksel{background:#1e8e3e;color:#fff}';
+document.head.appendChild(css);
+window.addEventListener("keydown",function(e){
+  if(!e.target||e.target.id!=="pkq"||["ArrowDown","ArrowUp","Enter"].indexOf(e.key)<0)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var r=[].slice.call(document.querySelectorAll("#pkl .row"));if(!r.length)return;
+  var i=r.findIndex(function(x){return x.classList.contains("ksel")});
+  if(e.key==="Enter"){if(i>-1)r[i].click();else if(r.length===1)r[0].click();return}
+  if(i>-1)r[i].classList.remove("ksel");
+  i=e.key==="ArrowDown"?Math.min(i+1,r.length-1):Math.max(i-1,0);
+  r[i].classList.add("ksel");r[i].scrollIntoView({block:"nearest"})
+},true);
+var _n=newInv;newInv=function(){_n();setTimeout(function(){var b=document.getElementById("bc");if(b)b.focus()},80)};
 })();
 </script>
 </body>
