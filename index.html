@@ -340,7 +340,8 @@ var SEED=[];
 var KC={};
 function nz(s){return String(s||"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim()}
 function kf(p){var c=KC[p.id];if(!c||c.n!==p.name){c=KC[p.id]={n:p.name,k:nz(p.name)}}return c.k}
-function codeHit(p,v){return !!v&&((p.bar&&p.bar===v)||(p.b2&&p.b2.indexOf(v)>-1))}
+function codeGlued(c,v){if(!v||v.length!==13||!/^\d+$/.test(c||"")||c.length<26||c.length%13)return false;for(var i=0;i<c.length;i+=13)if(c.substr(i,13)===v)return true;return false}
+function codeHit(p,v){return !!v&&((p.bar&&p.bar===v)||(p.b2&&p.b2.indexOf(v)>-1)||[p.bar].concat(p.b2||[]).some(function(c){return codeGlued(c,v)}))}
 function find(v,lim){
   var q=nz(v);if(!q)return[];var raw=String(v).trim(),w=q.split(" "),ex=[],st=[],ct=[];
   P.forEach(function(p){
@@ -404,7 +405,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=93,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=94,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1481,13 +1482,32 @@ function dr(){var d=ld("pdraft",null);return d&&d.lines?d:{supp:"",lines:[]}}
 function keep(d){sv("pdraft",d)}
 function table(a,del){return'<table class="tb"><tr><th>#</th><th>الصنف</th><th>السعر</th>'+(del?'<th></th>':'')+'</tr>'+a.map(function(x,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+f(x.price)+'</td>'+(del===1?'<td><button onclick="editBuy('+B.indexOf(x)+')">✎</button> <button class="del" onclick="pline(this,'+B.indexOf(x)+','+x.inv+')">✕</button></td>':del?'<td><button class="del" onclick="pdel('+i+')">✕</button></td>':'')+'</tr>'}).join("")+'</table>'}
 function showDraft(){var d=dr();$("pdl").innerHTML=d.lines.length?table(d.lines,true)+'<button class="main" onclick="psave()">حفظ فاتورة المشتريات ('+d.lines.length+' صنف)</button>':""}
-window.pdel=function(i){var d=dr();d.lines.splice(i,1);keep(d);showDraft()};
+/* نسخة 94: سعر الشراء بيتحدث أول ما الصنف ينزل في الجدول، ولو السطر اتشال أو الفاتورة اتلغت بيرجع */
+window.liveBuy=function(l){
+  var p=P.find(function(x){return x.id==l.pid});if(!p)return;
+  if(l.bid){var j=B.length-1;while(j>=0&&B[j].pid!=l.pid)j--;if(j>=0&&B[j].id!==l.bid)return}
+  if(l.old===undefined)l.old=p.buy;
+  l.seq=Date.now();p.buy=l.price;sv("p",P)
+};
+window.dropBuy=function(gone){
+  var rest=[],ch=false;pdAll().forEach(function(d){rest=rest.concat(d.lines)});
+  gone.slice().reverse().forEach(function(l){
+    rest=rest.filter(function(x){return x!==l});
+    if(l.old===undefined)return;
+    var p=P.find(function(x){return x.id==l.pid});if(!p)return;
+    var o=rest.filter(function(x){return x.pid==l.pid&&x.old!==undefined}).sort(function(a,b){return b.seq-a.seq});
+    if(p.buy===l.price){p.buy=o.length?o[0].price:l.old;ch=true}
+    o.forEach(function(x){if(x.old===l.price)x.old=l.old})
+  });
+  if(ch)sv("p",P)
+};
+window.pdel=function(i){var d=dr();if(d.lines[i])dropBuy([d.lines[i]]);d.lines.splice(i,1);keep(d);showDraft()};
 
 addB=function(){
   var p=bsel||lookup($("bn").value),pr=parseFloat($("bp").value);
   if(!p){say("اختار صنف من القايمة");return}
   if(!(pr>=0)){say("اكتب السعر صح");return}
-  var d=dr();d.lines.push({pid:p.id,name:p.name,price:pr});keep(d);
+  var d=dr();d.lines.push({pid:p.id,name:p.name,price:pr});liveBuy(d.lines[d.lines.length-1]);keep(d);
   bsel=null;$("bn").value=$("bp").value=$("bsel").textContent=$("bsg").innerHTML="";
   showDraft();$("bn").focus()
 };
@@ -1760,7 +1780,7 @@ window.saveDraftPrice=function(i){
   var d=ld("pdraft",null),v=parseFloat($("dlp").value);
   if(!d||!d.lines[i])return;
   if(!(v>=0)){say("اكتب السعر صح");return}
-  d.lines[i].price=v;sv("pdraft",d);
+  d.lines[i].price=v;liveBuy(d.lines[i]);sv("pdraft",d);
   var R=document.querySelectorAll("#pdl tr"),t=R[(R.length-1)-i];if(t)t.cells[2].textContent=f(v);
   panel("");$("bn").focus()
 };
@@ -1900,7 +1920,7 @@ window.pcont=function(id){
   sv("pdraft",{supp:b.supp||"",lines:[],cont:{inv:id,pno:b.pno,date:b.date,supp:b.supp||""}});
   panel("");draw();window.scrollTo(0,0)
 };
-window.pcontNo=function(){sv("pdraft",{supp:"",lines:[]});draw()};
+window.pcontNo=function(){dropBuy(dr().lines);sv("pdraft",{supp:"",lines:[]});draw()};
 var _d3=drawBuy;drawBuy=function(){
   _d3();var d=dr();if(!d.cont||!$("bn"))return;
   var h=$("bn").closest(".box").querySelector("h3");
@@ -2206,6 +2226,7 @@ function tabsHtml(){
 }
 window.pSw=function(i){if(i===PD.ci)return;PD.ci=i;svPD();draw()};
 window.pNew=function(){PD.list.push({n:++PD.n,supp:"",lines:[]});PD.ci=PD.list.length-1;svPD();draw()};
+window.pdAll=function(){return PD.list};
 function pDoClose(i){
   PD.list.splice(i,1);
   if(!PD.list.length)PD.list.push({n:++PD.n,supp:"",lines:[]});
@@ -2215,8 +2236,8 @@ function pDoClose(i){
 }
 window.pCl=function(i){
   var d=PD.list[i];if(!d)return;
-  if(d.ed){askBox("<b>تلغي تعديل فاتورة مشتريات "+d.pno+"؟</b><div class=\"mute\">الفاتورة الأصلية هتفضل زي ما هي.</div>",[["نعم، الغي التعديل",function(){pDoClose(i)},"del"],["لا، كمّل",null]]);return}
-  if(d.lines.length){askBox("<b>تقفل الفاتورة دي؟</b><div class=\"mute\">فيها "+d.lines.length+" صنف ما اتحفظوش.</div>",[["نعم، اقفل",function(){pDoClose(i)},"del"],["لا، كمّل",null]]);return}
+  if(d.ed){askBox("<b>تلغي تعديل فاتورة مشتريات "+d.pno+"؟</b><div class=\"mute\">الفاتورة الأصلية هتفضل زي ما هي.</div>",[["نعم، الغي التعديل",function(){dropBuy(PD.list[i].lines);pDoClose(i)},"del"],["لا، كمّل",null]]);return}
+  if(d.lines.length){askBox("<b>تقفل الفاتورة دي؟</b><div class=\"mute\">فيها "+d.lines.length+" صنف ما اتحفظوش.</div>",[["نعم، اقفل",function(){dropBuy(PD.list[i].lines);pDoClose(i)},"del"],["لا، كمّل",null]]);return}
   pDoClose(i)
 };
 /* فاتورة قديمة: زرار تعديل بدل الإكمال */
