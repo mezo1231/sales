@@ -267,7 +267,7 @@ function delPe(k,i){var L=k=="cust"?C:S;L.splice(i,1);sv(k=="cust"?"c":"s",L);dr
 function drawBak(){$("main").innerHTML='<div class="box"><h3>نسخة احتياطية</h3><p class="mute">بتحفظ كل بياناتك في ملف. اعملها كل أسبوع.</p><button class="main" onclick="bakNow()">تحميل نسخة احتياطية</button><br><br><div class="mute">استرجاع من ملف</div><input type="file" accept=".json" onchange="restore(this)"></div>'}
 function bakNow(){dl("backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({p:P,i:I,b:B,c:C,s:S,cfg:cfg}),"application/json")}
 function restore(el){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);P=d.p||[];I=d.i||[];B=d.b||[];C=d.c||[];S=d.s||[];cfg=Object.assign(cfg,d.cfg||{});sv("p",P);sv("i",I);sv("b",B);sv("c",C);sv("s",S);sv("cfg",cfg);say("تم الاسترجاع")}catch(e){say("الملف ده مش نسخة صحيحة")}};r.readAsText(el.files[0])}
-function drawXl(){$("main").innerHTML='<div class="box"><h3>تصدير</h3><button class="main" onclick="xp()">تصدير الأصناف</button><br><br><button class="main" onclick="xs()">تصدير فواتير البيع</button></div><div class="box"><h3>استيراد الأصناف</h3><p class="mute">ملف Excel (xlsx) أو CSV بالترتيب: الاسم، الشراء، القطاعي، الجملة، الكمية، الباركود، أكواد أخرى (بينها علامة | ), مواصفات الصنف. أول صف ممكن يكون عناوين.</p><input type="file" accept=".csv,.txt" onchange="xi(this)"></div>'}
+function drawXl(){$("main").innerHTML='<div class="box"><h3>تصدير</h3><button class="main" onclick="xp()">تصدير الأصناف</button><br><br><button class="main" onclick="xs()">تصدير فواتير البيع (ملف بحث)</button></div><div class="box"><h3>استيراد الأصناف</h3><p class="mute">ملف Excel (xlsx) أو CSV بالترتيب: الاسم، الشراء، القطاعي، الجملة، الكمية، الباركود، أكواد أخرى (بينها علامة | ), مواصفات الصنف. أول صف ممكن يكون عناوين.</p><input type="file" accept=".csv,.txt" onchange="xi(this)"></div>'}
 function xp(){dl("products.csv",csv([["الاسم","الشراء","القطاعي","الجملة","الكمية","الباركود","أكواد أخرى","مواصفات الصنف"]].concat(P.map(function(p){return[p.name,p.buy,p.sell,p.whole,p.qty,p.bar,(p.b2||[]).join("|"),p.sp||""]}))))}
 function xs(){dl("sales.csv",csv([["التاريخ","النوع","الإجمالي","الربح"]].concat(I.map(function(v){return[v.date.slice(0,16).replace("T"," "),ML(v.mode),v.net,v.profit]}))))}
 function xi(el){var r=new FileReader();r.onload=function(){var n=0;r.result.split("\n").forEach(function(l,i){var c=l.split(/[,\t;]/).map(function(x){return x.trim().replace(/^"|"$/g,"")}),b=parseFloat(c[1]),s=parseFloat(c[2]);if(c.length<3||isNaN(b)||isNaN(s))return;var w=parseFloat(c[3]);P.push({id:Date.now()+i,name:c[0],buy:b,sell:s,whole:isNaN(w)?s:w,qty:parseInt(c[4])||0,bar:c[5]||""});n++});sv("p",P);say("تم استيراد "+n+" صنف")};r.readAsText(el.files[0])}
@@ -333,7 +333,7 @@ function setOpt(k,v){
   applyCfg();say("تم الحفظ")
 }
 function resetCfg(){cfg={n:cfg.n,p:cfg.p,a:cfg.a,ft:"",cur:"",paper:"A5",theme:"auto",dq:"1",dg:"en",st:"0",ap:"0",sp:"0",low:"5",bk:"7"};sv("cfg",cfg);applyCfg();draw();say("تمت إعادة الضبط")}
-function bakNow(){sv("lb",Date.now());dl("نسخة احتياطية مينا "+fday(Date.now())+".json",JSON.stringify({p:P,i:I,b:B,c:C,s:S,cfg:cfg}),"application/json")}
+function bakNow(){sv("lb",Date.now());dl("نسخة "+fname(Date.now())+".json",JSON.stringify({p:P,i:I,b:B,c:C,s:S,cfg:cfg}),"application/json")}
 var _dh=drawHome;
 drawHome=function(){_dh();var d=+cfg.bk;if(d){var lb=ld("lb",0);if(Date.now()-lb>d*864e5)$("main").insertAdjacentHTML("afterbegin",'<div class="box" onclick="go(\'bak\')" style="cursor:pointer;border-color:var(--accent)"><b>💾 وقت النسخة الاحتياطية</b><div class="mute">'+(lb?"آخر نسخة من "+Math.floor((Date.now()-lb)/864e5)+" يوم":"لسه معملتش نسخة")+" - دوس هنا</div></div>")}};
 applyCfg();
@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=104,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=107,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2262,7 +2262,7 @@ function warn(){
   if(!loss.length&&!nc.length)return null;
   var h='<div class="lw">';
   if(loss.length)h+='<b>⚠ الأصناف دي هتتباع بخسارة:</b><ul>'+loss.map(function(c){return"<li>"+esc(c.name)+(showP?" — بيع "+f(c.sell)+" · شراء "+f(c.buy)+" · خسارة "+f((c.buy-c.sell)*c.qty):"")+"</li>"}).join("")+"</ul>";
-  if(nc.length)h+='<b>⚠ الأصناف دي ملهاش سعر شراء، ومش هتتحسب في الربح:</b><ul>'+nc.map(function(c){return"<li>"+esc(c.name)+"</li>"}).join("")+"</ul>";
+  if(nc.length)h+='<b>⚠ الأصناف دي ملهاش سعر شراء:</b><ul>'+nc.map(function(c){return"<li>"+esc(c.name)+"</li>"}).join("")+"</ul>";
   return h+"</div>"
 }
 var _a6=act;act=function(n){
@@ -3413,7 +3413,8 @@ var _ps=psave;psave=window.psave=function(){
 <script>
 /* ===== نسخة 104: أسماء الملفات، وإرسال صورة الفاتورة واتساب ===== */
 function fday(x){var d=new Date(x),p=function(n){return(n<10?"0":"")+n};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
-function salesName(L){return"تصدير فواتير البيع من "+fday(L[0].date)+" إلى "+fday(L[L.length-1].date)}
+function fname(x){var d=new Date(x);return d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()}
+function salesName(L){var a=fname(L[0].date),b=fname(L[L.length-1].date);return"فواتير "+(a===b?a:a+" إلى "+b)}
 (function(){
 function draw1(v){
   var W=720,M=30,rows=[],c=document.createElement("canvas"),x=c.getContext("2d");
@@ -3449,6 +3450,7 @@ function share(v){
   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(function(e){if(e.name!=="AbortError")save()});
   else save()
 }
+window.invDraw=draw1;
 window.waInv=function(id){var v=I.find(function(x){return x.id===id});if(v)share(v)};
 window.waSale=function(){
   if(cart.length){share({date:Date.now(),items:cart,disc:disc,net:totals().net});return}
@@ -3460,6 +3462,65 @@ function addBtn(){
   var b=document.createElement("button");b.id="wab";b.textContent="📤 واتساب";b.onclick=waSale;g.appendChild(b)
 }
 new MutationObserver(addBtn).observe($("main"),{childList:true,subtree:true});addBtn()
+})();
+</script>
+<style>/* نسخة 106: حفظ وطباعة وحفظ وواتساب بحجم باقي الأزرار */
+#main .sxb{flex-wrap:wrap;gap:6px}
+#main .sxb button{flex:none;width:auto;height:auto;min-height:0;font-size:.65em;padding:6px 10px}
+</style>
+<script>
+/* ===== نسخة 107: تصدير فواتير البيع بقى ملف بحث (من غير ربح ولا سعر شراء) ===== */
+(function(){
+/* الدالة دي بتشتغل جوه الملف المتصدّر نفسه */
+function viewer(){
+  var q=document.getElementById("q"),out=document.getElementById("out"),cnt=document.getElementById("cnt");
+  function norm(t){return String(t).toLowerCase().replace(/[٠-٩]/g,function(d){return"٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")}
+  function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+  function day(x){var d=new Date(x);return d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()}
+  function time(x){return new Date(x).toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"})}
+  var list=DATA.map(function(v){return{v:v,k:norm([day(v.date),v.no,v.net].concat(v.items.map(function(i){return i.name})).join(" | "))}});
+  function share(v){
+    var bin=atob(draw1(v).toDataURL("image/png").split(",")[1]),u=new Uint8Array(bin.length),i;
+    for(i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var file=new File([u],"فاتورة "+day(v.date)+".png",{type:"image/png"});
+    function save(){var a=el("a");a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();alert("الصورة نزلت على الجهاز. ابعتها من الواتساب")}
+    if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(function(e){if(e.name!=="AbortError")save()});else save()
+  }
+  function card(v){
+    var d=el("details"),s=el("summary");
+    s.appendChild(el("b",day(v.date)+" - "+time(v.date)));
+    s.appendChild(el("div","فاتورة "+(v.no||"")+" · "+v.items.length+" صنف · الإجمالي "+f(v.net)));
+    d.appendChild(s);
+    var t=el("table"),h=el("tr");["الصنف","الكمية","السعر","الإجمالي"].forEach(function(x){h.appendChild(el("th",x))});t.appendChild(h);
+    v.items.forEach(function(i){var tr=el("tr");[i.name,i.qty,f(i.sell),f(i.sell*i.qty)].forEach(function(x){tr.appendChild(el("td",x))});t.appendChild(tr)});
+    d.appendChild(t);
+    if(v.disc)d.appendChild(el("div","خصم: "+f(v.disc)));
+    d.appendChild(el("div","الإجمالي: "+f(v.net),"net"));
+    var b=el("button","📤 واتساب");b.onclick=function(){share(v)};d.appendChild(b);
+    return d
+  }
+  function run(){
+    var words=norm(q.value).split(/\s+/).filter(Boolean),m=list.filter(function(x){return words.every(function(w){return x.k.indexOf(w)>-1})});
+    cnt.textContent=m.length+" فاتورة"+(m.length>100?" (ظاهر أحدث 100، اكتب أكتر عشان تقل)":"");
+    out.textContent="";m.slice(0,100).forEach(function(x){out.appendChild(card(x.v))})
+  }
+  q.oninput=run;run()
+}
+function build(L){
+  var data=L.map(function(v){return{no:v.no||"",date:v.date,net:v.net,disc:v.disc||0,items:(v.items||[]).map(function(i){return{name:i.name,qty:i.qty,sell:i.sell}})}}).reverse();
+  function js(o){return JSON.stringify(o).replace(/</g,"\\u003c")}
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(salesName(L))+'</title><style>'+
+  'body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:12px;background:#eef4ee;color:#111}#q{width:100%;box-sizing:border-box;font-size:20px;padding:14px;border:2px solid #12705e;border-radius:12px}'+
+  'details{background:#fff;border-radius:12px;padding:12px;margin-top:10px}summary{cursor:pointer;font-size:18px}table{width:100%;border-collapse:collapse;margin-top:10px}td,th{border:1px solid #ccc;padding:6px;text-align:center}'+
+  '.net{font-size:22px;font-weight:bold;margin:10px 0}button{font-size:18px;padding:10px 20px;border-radius:10px;border:1px solid #ccc;background:#fff}</style></head><body>'+
+  '<input id="q" placeholder="اسم صنف أو تاريخ (20.12) أو إجمالي" autocomplete="off"><div id="cnt" style="margin-top:8px"></div><div id="out"></div><script>\n'+
+  'var DATA='+js(data)+',cfg='+js({n:cfg.n,a:cfg.a,p:cfg.p,dg:cfg.dg})+',CUR='+js(CUR)+';\nvar f='+f.toString()+';\n'+fday.toString()+'\n'+invDraw.toString()+'\n('+viewer.toString()+')();\n<\/script></body></html>'
+}
+window.xs=xs=function(){
+  if(!I.length){say("مفيش فواتير للتصدير");return}
+  var L=I.slice().sort(function(a,b){return(new Date(a.date)-new Date(b.date))||((+a.no||0)-(+b.no||0))});
+  dl(salesName(L)+".html",build(L),"text/html;charset=utf-8")
+};
 })();
 </script>
 </body>
