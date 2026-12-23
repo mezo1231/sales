@@ -42,7 +42,7 @@ input:focus{border-color:var(--accent);outline:0}
 .sc button{text-align:right}
 .sc button b{opacity:.6;font-size:.8em;margin-left:6px}
 #cam{display:none;position:fixed;inset:0;background:#000;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-#cam video{max-width:100%;max-height:70%}
+#cam video{flex:1 1 0;min-height:0;width:100%;object-fit:contain}
 h3{margin:4px 0 10px}
 .tg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .tile{color:#fff;border:0;border-radius:16px;padding:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -106,6 +106,7 @@ function priceOf(p){return mode=="w"?p.whole:p.sell}
 function lookup(v){v=v.trim().toLowerCase();if(!v)return null;return P.find(function(p){return p.bar&&p.bar.toLowerCase()===v})||P.find(function(p){return p.name.toLowerCase().indexOf(v)>-1})}
 function totals(){var s=0,p=0,k=0;cart.forEach(function(c){s+=c.sell*c.qty;p+=(c.sell-c.buy)*c.qty;k+=c.qty});return{sub:s,net:s-disc,profit:p-disc,n:cart.length,k:k}}
 function eye(){showP=!showP;if(tab==="sale")upd();else draw()}
+var EYEPIC='<svg viewBox="0 0 32 32" width="1.6em" height="1.6em" aria-hidden="true" style="vertical-align:middle"><circle cx="15" cy="17" r="12" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><circle cx="15" cy="17" r="8" fill="#fde68a"/><path d="M15 11l1.8 3.8 4.2.5-3.1 2.9.8 4.1-3.7-2.1-3.7 2.1.8-4.1-3.1-2.9 4.2-.5z" fill="#d97706"/><path d="M27 1l1.2 3.3L31.500 5.500l-3.3 1.2L27 10l-1.2-3.3-3.3-1.2 3.3-1.2z" fill="#fff"/></svg>';
 function pv(n){return showP?f(n):"••••"}
 /* camera */
 async function scan(cb){
@@ -151,7 +152,7 @@ function upd(){
   if(!cart.length)h+='<p class="mute">الفاتورة فاضية. اكتب اسم الصنف أو امسح الباركود.</p>';
   cart.forEach(function(c,i){h+='<div class="row" ondblclick="editLine('+i+')"><b>'+esc(c.name)+'</b><div class="flex"><b>'+c.qty+'</b><span>'+f(c.sell)+'</span></div></div>'});
   h+='<div class="tot"><span>خصم</span><input style="width:40%" type="number" inputmode="decimal" min="0" value="'+(disc||"")+'" placeholder="0" onchange="setDisc(this.value)"></div>';
-  h+='<div class="card"><div>إجمالي الفاتورة</div><div class="n">'+f(t.net)+'</div><div>'+t.n+' صنف · '+t.k+' قطعة</div><div class="tot"><span>الربح: <b>'+pv(t.profit)+'</b></span><button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></div></div>';
+  h+='<div class="card"><div>إجمالي الفاتورة</div><div class="n">'+f(t.net)+'</div><div>'+t.n+' صنف · '+t.k+' قطعة</div><div class="tot"><span><b>'+pv(t.profit)+'</b></span><button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?EYEPIC:"👁")+'</button></div></div>';
   $("cb").innerHTML=h
 }
 function save(show){
@@ -215,7 +216,7 @@ function drawProd(){
 function drawInv(){
   var d=new Date().toDateString(),td=I.filter(function(x){return new Date(x.date).toDateString()===d}),s=0,p=0;
   td.forEach(function(x){s+=x.net;p+=x.profit});
-  var h='<div class="box"><h3>تقرير اليوم</h3><div class="tot"><span>عدد الفواتير</span><b>'+td.length+'</b></div><div class="tot sl"><span>المبيعات</span><b>'+f(s)+'</b></div><div class="tot"><span>الربح</span><span><b class="good">'+pv(p)+'</b> <button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></span></div></div><div class="box"><h3>آخر الفواتير</h3>';
+  var h='<div class="box"><h3>تقرير اليوم</h3><div class="tot"><span>عدد الفواتير</span><b>'+td.length+'</b></div><div class="tot sl"><span>المبيعات</span><b>'+f(s)+'</b></div><div class="tot"><span>الربح</span><span><b class="good">'+pv(p)+'</b> <button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?EYEPIC:"👁")+'</button></span></div></div><div class="box"><h3>آخر الفواتير</h3>';
   if(!I.length)h+='<p class="mute">مفيش فواتير لسه.</p>';
   I.slice(0,60).forEach(function(x){var dt=new Date(x.date);h+='<div class="row"><div><b>'+(x.no?"#"+x.no+" - ":"")+f(x.net)+'</b><div class="mute">'+dt.toLocaleDateString("ar-EG")+" "+dt.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})+" | "+ML(x.mode)+" | "+x.items.length+' صنف</div></div><span class="'+(x.profit>=0?"good":"bad")+'">'+pv(x.profit)+"</span></div>"});
   $("main").innerHTML=h+"</div>"
@@ -307,7 +308,7 @@ function upd(){
     cart.forEach(function(c,i){h+='<tr data-i="'+i+'"'+(i===sel?' class="sel"':"")+(c.sell<c.buy?' style="color:var(--bad);font-weight:700"':"")+' onclick="rowTap('+i+')"><td>'+(i+1)+"</td><td>"+esc(c.name)+"</td><td>"+c.qty+"</td><td>"+f(c.sell)+"</td><td><b>"+f(c.qty*c.sell)+"</b></td></tr>"});
     h+='</table><div class="mute">دوس مرتين على السطر للتعديل</div>'
   }
-  h+='<div class="card"><div>فاتورة رقم '+(SQ.s+1)+' · إجمالي الفاتورة</div><div class="n">'+f(t.net)+'</div><div>'+t.n+' صنف · '+t.k+' قطعة</div><div class="tot"><span>الربح: <b>'+pv(t.profit)+'</b></span><button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></div></div>';
+  h+='<div class="card"><div>فاتورة رقم '+(SQ.s+1)+' · إجمالي الفاتورة</div><div class="n">'+f(t.net)+'</div><div>'+t.n+' صنف · '+t.k+' قطعة</div><div class="tot"><span><b>'+pv(t.profit)+'</b></span><button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?EYEPIC:"👁")+'</button></div></div>';
   $("cb").innerHTML=h
 }
 function editLine(i,w){
@@ -405,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=100,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=102,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -579,8 +580,8 @@ function labelsOpen(id){
   var p=P.find(function(x){return x.id==id});if(!p)return;
   if(!p.bar){say("الصنف ده مالوش باركود. ضيف باركود الأول");return}
   lblId=id;
-  $("ov").innerHTML='<div class="box"><h3>ملصق: '+esc(p.name)+'</h3><div class="mute">عدد الباركودات</div><input id="lcn" type="number" inputmode="numeric" value="'+(cfg.lcp||1)+'" oninput="lblPrev()"><br><br><div id="lpv" style="overflow:auto;background:#ccc;padding:8px;border-radius:8px"></div><br><button class="main" onclick="lblPrint()">🖨 طباعة</button><br><br><button onclick="closeOv()">رجوع</button></div>';
-  $("ov").style.display="block";$("ov").scrollTop=0;lblPrev()
+  $("ov").innerHTML='<div class="box"><h3>ملصق: '+esc(p.name)+'</h3><div class="mute">عدد الباركودات</div><input id="lcn" type="number" inputmode="numeric" value="'+(cfg.lcp||1)+'" oninput="lblPrev()" onfocus="this.select()" onclick="this.select()"><br><br><div id="lpv" style="overflow:auto;background:#ccc;padding:8px;border-radius:8px"></div><br><button class="main" onclick="lblPrint()">🖨 طباعة</button><br><br><button onclick="closeOv()">رجوع</button></div>';
+  $("ov").style.display="block";$("ov").scrollTop=0;lblPrev();$("lcn").focus();$("lcn").select()
 }
 function lblPrev(){var p=P.find(function(x){return x.id==lblId}),n=Math.max(1,parseInt($("lcn").value)||1);$("lpv").innerHTML=lblSheet(p,Math.min(n,6))}
 function lblPrint(){
@@ -693,7 +694,7 @@ act=function(n){
 function bpick(id){
   bsel=P.find(function(x){return x.id==id});if(!bsel)return;
   $("bn").value=bsel.name;$("bsg").innerHTML="";
-  $("bsel").textContent="آخر سعر شراء: "+f(bsel.buy)+" (تقدر تغيره)";
+  $("bsel").textContent="";
   $("bp").value=bsel.buy>0?bsel.buy:"";bFocus="top";bRow=null;if($("blg"))logBuy();$("bp").focus();$("bp").select()
 }
 function editBuy(i){
@@ -793,7 +794,7 @@ function listInv(){
 function drawInv(){
   var d=new Date().toDateString(),td=I.filter(function(x){return new Date(x.date).toDateString()===d}),s=0,p=0;
   td.forEach(function(x){s+=x.net;p+=x.profit});
-  var h='<div class="box"><h3>تقرير اليوم</h3><div class="tot"><span>عدد الفواتير</span><b>'+td.length+'</b></div><div class="tot sl"><span>المبيعات</span><b>'+f(s)+'</b></div><div class="tot"><span>الربح</span><span><b class="good">'+pv(p)+'</b> <button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></span></div></div>'+
+  var h='<div class="box"><h3>تقرير اليوم</h3><div class="tot"><span>عدد الفواتير</span><b>'+td.length+'</b></div><div class="tot sl"><span>المبيعات</span><b>'+f(s)+'</b></div><div class="tot"><span>الربح</span><span><b class="good">'+pv(p)+'</b> <button onclick="eye()" aria-label="إظهار أو إخفاء الربح">'+(showP?EYEPIC:"👁")+'</button></span></div></div>'+
   '<div class="box"><h3>بحث في الفواتير</h3><input id="iqb" placeholder="رقم الفاتورة أو اسم صنف" value="'+esc(iq)+'" oninput="iq=this.value;listInv()" autocomplete="off"><div class="mute" id="ic"></div></div>'+
   '<div class="box"><h3 id="iht">آخر الفواتير</h3><div id="il"></div></div>';
   $("main").innerHTML=h;listInv()
@@ -834,7 +835,7 @@ function drawInvView(){
   var h='<div class="box"><div class="mute">'+fdt(v.date)+" | "+ML(v.mode)+(v.edited?" | اتعدلت "+fdt(v.edited):"")+'</div>';
   h+='<table class="tb"><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th></tr>';
   v.items.forEach(function(c,i){h+='<tr'+(c.sell<c.buy?' style="color:var(--bad);font-weight:700"':"")+'><td>'+(i+1)+"</td><td>"+esc(c.name)+"</td><td>"+c.qty+"</td><td>"+f(c.sell)+"</td></tr>"});
-  h+='</table><div class="card"><div>فاتورة رقم '+(v.m?"#":"")+(v.no||"")+' · إجمالي الفاتورة</div><div class="n">'+f(v.net)+'</div><div>'+v.items.length+' صنف · '+k+' قطعة</div><div class="tot"><span>الربح: <b>'+pv(v.profit)+'</b></span><button onclick="invEye()" aria-label="إظهار أو إخفاء الربح">'+(showP?"🙈":"👁")+'</button></div></div>';
+  h+='</table><div class="card"><div>فاتورة رقم '+(v.m?"#":"")+(v.no||"")+' · إجمالي الفاتورة</div><div class="n">'+f(v.net)+'</div><div>'+v.items.length+' صنف · '+k+' قطعة</div><div class="tot"><span><b>'+pv(v.profit)+'</b></span><button onclick="invEye()" aria-label="إظهار أو إخفاء الربح">'+(showP?EYEPIC:"👁")+'</button></div></div>';
   h+='<button class="main" onclick="editInv('+v.id+')">✏️ تعديل الفاتورة</button><br><br><button onclick="closeInvView()">رجوع</button></div>';
   $("ov").innerHTML=h
 }
@@ -1466,18 +1467,23 @@ var KBD="ض ص ث ق ف غ ع ه خ ح ج د ش س ي ب ل ا ت ن م ك ط ئ
 window.lettersOpen=function(){
   var o=document.createElement("div");o.id="ltr";
   o.setAttribute("style","position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center");
-  o.innerHTML='<div class="box" style="width:min(94vw,520px)"><h3>طباعة حروف للكيبورد</h3><div class="mute">اكتب الحروف وبينها مسافة (6 على كل ملصق)</div><input id="ltx" autocomplete="off"><div class="flex" style="margin-top:10px"><button class="main" id="lgo">طباعة</button><button id="lall">كل الحروف</button><button id="lx">رجوع</button></div></div>';
+  o.innerHTML='<div class="box" style="width:min(94vw,520px)"><h3>طباعة حروف للكيبورد</h3><div class="mute">اكتب الحروف وبينها مسافة</div><input id="ltx" autocomplete="off"><div class="mute" style="margin-top:10px">حجم الحروف: <b id="lszv"></b>%</div><input id="lsz" type="range" min="30" max="140" step="5" style="width:100%"><div class="mute" style="margin-top:10px">عدد الحروف على الملصق</div><input id="lpl" type="number" inputmode="numeric" min="1" max="40" onfocus="this.select()" onclick="this.select()"><div class="mute" style="margin-top:10px">عدد النسخ</div><input id="lnum" type="number" inputmode="numeric" min="1" value="1" onfocus="this.select()" onclick="this.select()"><div class="flex" style="margin-top:10px"><button class="main" id="lgo">طباعة</button><button id="lall">كل الحروف</button><button id="lx">رجوع</button></div></div>';
   document.body.appendChild(o);
   o.addEventListener("keydown",function(e){e.stopPropagation();if(e.key==="Escape")o.remove()});
   $("lall").onclick=function(){$("ltx").value=KBD};$("lx").onclick=function(){o.remove()};$("lgo").onclick=lettersPrint;
+  $("lpl").value=ld("lpl",6);$("lpl").oninput=function(){var n=parseInt(this.value);if(n>0)sv("lpl",Math.min(40,n))};
+  $("lsz").oninput=function(){sv("lsz",+this.value);$("lszv").textContent=this.value};
+  $("lsz").value=ld("lsz",100);$("lszv").textContent=$("lsz").value;
   $("ltx").focus()
 };
 function letterSheet(t,W,H){
   var c=document.createElement("canvas");c.width=W;c.height=H;
-  var x=c.getContext("2d"),cw=W/3,ch=H/2;
+  var x=c.getContext("2d"),n=ld("lpl",6),cols=1,best=0,k;
+  for(k=1;k<=n;k++){var z=Math.min(W/k,H/Math.ceil(n/k));if(z>=best){best=z;cols=k}}
+  var cw=W/cols,ch=H/Math.ceil(n/cols);
   x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#000";x.textAlign="center";x.textBaseline="middle";x.direction="rtl";
-  x.font="bold "+Math.round(ch*.6)+"px Tahoma, Arial";
-  t.forEach(function(l,i){x.fillText(l,W-cw*(i%3+.5),ch*(Math.floor(i/3)+.5))});
+  x.font="bold "+Math.round(Math.min(ch*.6,cw*.8)*ld("lsz",100)/100)+"px Tahoma, Arial";
+  t.forEach(function(l,i){x.fillText(l,W-cw*(i%cols+.5),ch*(Math.floor(i/cols)+.5),cw-4)});
   var p=x.getImageData(0,0,W,H).data,wb=Math.ceil(W/8),b=new Uint8Array(wb*H).fill(255);
   for(var y=0;y<H;y++)for(var i=0;i<W;i++){var k=(y*W+i)*4;if(p[k]+p[k+1]+p[k+2]<420)b[y*wb+(i>>3)]&=~(128>>(i&7))}
   return{wb:wb,h:H,bits:b}
@@ -1496,10 +1502,10 @@ async function lettersPrint(){
     dev.configuration.interfaces.forEach(function(f){f.alternate.endpoints.forEach(function(e){if(ep===null&&e.direction==="out"&&e.type==="bulk"){itf=f.interfaceNumber;ep=e.endpointNumber}})});
     await dev.claimInterface(itf);
     var enc=new TextEncoder(),send=async function(u){var r=await dev.transferOut(ep,u);if(r.status!=="ok")throw new Error("الطابعة ما استلمتش")};
-    for(var i=0;i<t.length;i+=6){
-      var r=letterSheet(t.slice(i,i+6),Math.round(w*8),Math.round(h*8));
+    for(var i=0,per=ld("lpl",6);i<t.length;i+=per){
+      var r=letterSheet(t.slice(i,i+per),Math.round(w*8),Math.round(h*8));
       await send(enc.encode("SIZE "+w+" mm,"+h+" mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,"+r.wb+","+r.h+",0,"));
-      await send(r.bits);await send(enc.encode("\r\nPRINT 1,1\r\n"))
+      await send(r.bits);await send(enc.encode("\r\nPRINT 1,"+Math.min(100,Math.max(1,parseInt($("lnum").value)||1))+"\r\n"))
     }
     say("اتبعت للطابعة")
   }catch(e){say(e.name==="NotFoundError"?"اختار BAR PRINTER واتأكد إن الطابعة شغالة":"ما طبعش: "+e.message)}
@@ -1719,21 +1725,22 @@ document.addEventListener("keydown",hide,true);
 var box=document.createElement("div");
 box.id="camx";box.style.cssText="display:flex;flex-direction:column;align-items:center;gap:10px;width:90%;color:#fff";
 $("cam").insertBefore(box,$("vid").nextSibling);
+var row=document.createElement("div");row.style.cssText="display:flex;gap:10px;align-items:stretch;justify-content:center;margin-bottom:8px";
+row.appendChild($("cam").querySelector("button"));$("cam").appendChild(row);
 function controls(tr){
-  box.innerHTML="";
+  box.innerHTML="";if($("camf"))$("camf").remove();
   var c=tr.getCapabilities?tr.getCapabilities():{};
   function set(o){return tr.applyConstraints({advanced:[o]})}
   if(c.focusMode&&c.focusMode.indexOf("continuous")>=0)set({focusMode:"continuous"}).catch(function(){});
   if(c.zoom&&c.zoom.max>c.zoom.min){
-    var l=document.createElement("label");l.textContent="🔍 زوم";l.style.cssText="width:100%;color:#fff;text-align:center";
-    var z=document.createElement("input");z.type="range";z.id="camz";z.min=c.zoom.min;z.max=c.zoom.max;z.step=c.zoom.step||0.1;z.value=tr.getSettings().zoom||c.zoom.min;z.style.width="100%";
+        var z=document.createElement("input");z.type="range";z.id="camz";z.min=c.zoom.min;z.max=c.zoom.max;z.step=c.zoom.step||0.1;z.value=tr.getSettings().zoom||c.zoom.min;z.style.cssText="width:100%;height:44px;transform:scaleY(1.6)";
     z.oninput=function(){set({zoom:+z.value}).catch(function(){})};
-    l.appendChild(z);box.appendChild(l)
+    box.appendChild(z)
   }
   if(c.torch){
-    var b=document.createElement("button"),on=false;b.id="camf";b.textContent="🔦 شغّل الفلاش";
-    b.onclick=function(){set({torch:!on}).then(function(){on=!on;b.textContent=on?"🔦 اطفي الفلاش":"🔦 شغّل الفلاش"}).catch(function(){say("الفلاش مش متاح")})};
-    box.appendChild(b)
+    var b=document.createElement("button"),on=false;b.id="camf";b.textContent="🔦";b.setAttribute("aria-label","الفلاش");
+    b.onclick=function(){set({torch:!on}).then(function(){on=!on;b.style.background=on?"#fde047":""}).catch(function(){say("الفلاش مش متاح")})};
+    row.insertBefore(b,row.firstChild)
   }
 }
 scan=async function(cb){
@@ -2201,6 +2208,7 @@ css.textContent='@media (max-width:899px){#colR{flex-basis:min(290px,33.333%)}}@
 '#colL #pbox{display:grid;grid-template-columns:minmax(0,260px) auto minmax(0,1fr);column-gap:8px;row-gap:6px;align-items:end}'+
 '#colL #pbox>.mute:first-child{grid-column:1/-1;grid-row:1}#colL #pbox>.flex{grid-column:1/-1;grid-row:2}#colL #pbox>#psd{grid-column:1/-1;grid-row:3}#colL #pbox>#bsg{grid-column:1/-1;grid-row:4}#colL #pbox>#bsel{grid-column:1/-1;grid-row:5}'+
 '#colL #pbox #pgrid{display:contents}#colL #pbox #pgrid>div{grid-column:1;grid-row:6}#colL #pbox #pgrid>button{grid-column:2;grid-row:6;width:auto;padding:0 16px}'+
+'#colL #pbox>#bsell{grid-column:1/-1;grid-row:7}'+
 '}';
 document.head.appendChild(css);
 var mq=window.matchMedia("(min-width:760px), (min-width:500px) and (hover:hover) and (pointer:fine)");
@@ -2448,6 +2456,15 @@ var _eye=eye,eyeT=0;eye=function(){
   },5000)
 };
 })();
+
+/* نسخة 102: سعر البيع تحت سعر الشراء والإضافة في المشتريات */
+setInterval(function(){
+  var bp=$("bp");if(!bp||!$("bn"))return;
+  var e=$("bsell");
+  if(!e){var box=bp.closest("#pbox")||bp.closest(".box");if(!box)return;e=document.createElement("div");e.id="bsell";e.style.cssText="font-weight:bold;font-size:1.15em;margin-top:6px";box.appendChild(e)}
+  var p=bsel&&$("bn").value.trim()===bsel.name?bsel:null,t=p?ML("r")+": "+f(p.sell)+"   |   "+ML("w")+": "+f(p.whole):"";
+  if(e.textContent!==t)e.textContent=t
+},250);
 
 /* ===== نسخة 65: زرار اف 2 (حركة الصنف) في فاتورة المشتريات ===== */
 (function(){
