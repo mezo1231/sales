@@ -405,7 +405,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=98,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=100,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1382,9 +1382,9 @@ var _lb=labelHtml;
 labelHtml=function(p,m){
   if(cfg.lst!=="2")return _lb(p);
   var h=cfg.lh/2,nm=cfg.ln==="1",num=cfg.lb==="1",pr=cfg.lp==="1"?f(cfg.lpt==="w"?p.whole:p.sell):"";
-  var bh=Math.max(3,Math.min(+cfg.lbh,h-(nm||pr?cfg.lns*0.4:0)-(num?cfg.lbs*0.4:0)-1.5));
+  var bh=Math.max(3,Math.min(+cfg.lbh,h-(nm||pr?cfg.lns*0.4:0)-(num?cfg.lbs*0.4:0)-1.5-(+cfg.lgap||0)));
   var top=[nm?esc(p.name):"",pr].filter(Boolean).join(" - ");
-  var half='<div style="height:'+h+'mm;overflow:hidden;display:flex;flex-direction:column;justify-content:center">'+(top?'<div style="font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;font-size:'+cfg.lns+'pt">'+top+"</div>":"")+bcSvg(p.bar||"",bh)+(num?'<div style="line-height:1.1;font-size:'+cfg.lbs+'pt">'+esc(p.bar||"")+"</div>":"")+"</div>";
+  var half='<div style="height:'+h+'mm;overflow:hidden;display:flex;flex-direction:column;justify-content:center">'+(top?'<div style="font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;margin-bottom:'+(+cfg.lgap||0)+'mm;font-size:'+cfg.lns+'pt">'+top+"</div>":"")+bcSvg(p.bar||"",bh)+(num?'<div style="line-height:1.1;font-size:'+cfg.lbs+'pt">'+esc(p.bar||"")+"</div>":"")+"</div>";
   return'<div class="lbl" style="width:'+cfg.lw+'mm;height:'+cfg.lh+'mm;padding:0 1mm">'+half+(m===1?'<div style="height:'+h+'mm"></div>':half)+"</div>"
 };
 
@@ -1395,14 +1395,15 @@ function lblRaster(html,wmm,hmm,mods){
   var d=document.createElement("div");
   d.setAttribute("style","width:"+cw+"px;height:"+ch+"px;background:#fff;color:#000;direction:rtl;line-height:1.5;font-family:"+getComputedStyle(document.body).fontFamily);
   d.innerHTML="<style>.lsheet{display:grid}.lbl{box-sizing:border-box;overflow:hidden;text-align:center;padding:1mm;display:flex;flex-direction:column;justify-content:center}.lbn{line-height:1.1;max-height:2.3em;overflow:hidden;font-weight:700}.lbp{font-weight:700}svg{shape-rendering:crispEdges}</style>"+html;
-  /* نسخة 98: هامش أمان حوالين الملصق، وكل خط في الباركود عدد صحيح من نقط الطابعة */
-  var k=Math.max(1,Math.floor((W-40)*(wmm-2)/wmm/mods)),iw=Math.min(W-32,Math.round(k*mods*wmm/(wmm-2))),ih=H-32;
+  /* هامش أمان حوالين الملصق، وكل خط في الباركود عدد صحيح من نقط الطابعة */
+  var k=Math.max(1,Math.floor((W-40)*(wmm-2)/wmm/mods)),iw=Math.min(W-32,Math.round(k*mods*wmm/(wmm-2))),ih=H-32,dx=Math.round((W-iw)/2),dy=16;
+  if(cfg.lbw==="3"&&3*(mods-20)<=W-24){iw=W;dx=0;d.innerHTML+="<style>svg{width:"+(3*mods*cw/W)+"px!important;max-width:none!important;align-self:center;flex:none}</style>"}
   var s='<svg xmlns="http://www.w3.org/2000/svg" width="'+iw+'" height="'+ih+'" preserveAspectRatio="none" viewBox="0 0 '+cw+' '+ch+'"><foreignObject width="'+cw+'" height="'+ch+'">'+new XMLSerializer().serializeToString(d)+'</foreignObject></svg>';
   return new Promise(function(ok,no){
     var im=new Image();
     im.onload=function(){
       var c=document.createElement("canvas");c.width=W;c.height=H;
-      var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,Math.round((W-iw)/2),16);
+      var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,dx,dy);
       var p=x.getImageData(0,0,W,H).data,wb=Math.ceil(W/8),b=new Uint8Array(wb*H).fill(255);
       for(var y=0;y<H;y++)for(var i=0;i<W;i++){var k=(y*W+i)*4;if(p[k]+p[k+1]+p[k+2]<420)b[y*wb+(i>>3)]&=~(128>>(i&7))}
       ok({wb:wb,h:H,bits:b})
@@ -1460,12 +1461,57 @@ var _ac=applyCfg;applyCfg=function(){_ac();var s=document.documentElement.style;
 (function(){var e=document.createElement("style");e.textContent="#sg button{background:var(--cbox,var(--card))}@media print{:root{--ink:#000!important;--mute:#444!important;--cbox:#fff!important;--cbtn:#fff!important}}";document.head.appendChild(e)})();
 applyCfg();
 
+/* ---- نسخة 100: طباعة حروف للكيبورد على الـ XP ---- */
+var KBD="ض ص ث ق ف غ ع ه خ ح ج د ش س ي ب ل ا ت ن م ك ط ئ ء ؤ ر لا ى ة و ز ظ ذ";
+window.lettersOpen=function(){
+  var o=document.createElement("div");o.id="ltr";
+  o.setAttribute("style","position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center");
+  o.innerHTML='<div class="box" style="width:min(94vw,520px)"><h3>طباعة حروف للكيبورد</h3><div class="mute">اكتب الحروف وبينها مسافة (6 على كل ملصق)</div><input id="ltx" autocomplete="off"><div class="flex" style="margin-top:10px"><button class="main" id="lgo">طباعة</button><button id="lall">كل الحروف</button><button id="lx">رجوع</button></div></div>';
+  document.body.appendChild(o);
+  o.addEventListener("keydown",function(e){e.stopPropagation();if(e.key==="Escape")o.remove()});
+  $("lall").onclick=function(){$("ltx").value=KBD};$("lx").onclick=function(){o.remove()};$("lgo").onclick=lettersPrint;
+  $("ltx").focus()
+};
+function letterSheet(t,W,H){
+  var c=document.createElement("canvas");c.width=W;c.height=H;
+  var x=c.getContext("2d"),cw=W/3,ch=H/2;
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#000";x.textAlign="center";x.textBaseline="middle";x.direction="rtl";
+  x.font="bold "+Math.round(ch*.6)+"px Tahoma, Arial";
+  t.forEach(function(l,i){x.fillText(l,W-cw*(i%3+.5),ch*(Math.floor(i/3)+.5))});
+  var p=x.getImageData(0,0,W,H).data,wb=Math.ceil(W/8),b=new Uint8Array(wb*H).fill(255);
+  for(var y=0;y<H;y++)for(var i=0;i<W;i++){var k=(y*W+i)*4;if(p[k]+p[k+1]+p[k+2]<420)b[y*wb+(i>>3)]&=~(128>>(i&7))}
+  return{wb:wb,h:H,bits:b}
+}
+async function lettersPrint(){
+  var v=$("ltx").value.trim(),t=/\s/.test(v)?v.split(/\s+/):Array.from(v);
+  if(!v)return say("اكتب الحروف الأول");
+  if(!navigator.usb||!/Windows/.test(navigator.userAgent))return say("طباعة الحروف من كمبيوتر المحل بس");
+  if(xpBusy)return;xpBusy=true;
+  var dev;
+  try{
+    var w=Math.min(+cfg.lw,56),h=+cfg.lh;
+    dev=await xpDevice();await dev.open();
+    if(!dev.configuration)await dev.selectConfiguration(1);
+    var itf=null,ep=null;
+    dev.configuration.interfaces.forEach(function(f){f.alternate.endpoints.forEach(function(e){if(ep===null&&e.direction==="out"&&e.type==="bulk"){itf=f.interfaceNumber;ep=e.endpointNumber}})});
+    await dev.claimInterface(itf);
+    var enc=new TextEncoder(),send=async function(u){var r=await dev.transferOut(ep,u);if(r.status!=="ok")throw new Error("الطابعة ما استلمتش")};
+    for(var i=0;i<t.length;i+=6){
+      var r=letterSheet(t.slice(i,i+6),Math.round(w*8),Math.round(h*8));
+      await send(enc.encode("SIZE "+w+" mm,"+h+" mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,"+r.wb+","+r.h+",0,"));
+      await send(r.bits);await send(enc.encode("\r\nPRINT 1,1\r\n"))
+    }
+    say("اتبعت للطابعة")
+  }catch(e){say(e.name==="NotFoundError"?"اختار BAR PRINTER واتأكد إن الطابعة شغالة":"ما طبعش: "+e.message)}
+  finally{xpBusy=false;if(dev&&dev.opened)try{await dev.close()}catch(e){}}
+}
+
 /* ---- الإعدادات ---- */
 var _s=drawSet;
 drawSet=function(){
   _s();var bar=$("setsave").parentNode;
   bar.insertAdjacentHTML("beforebegin",
-  '<div class="box"><h3>الاستيكر</h3>'+opt("كام باركود فوق بعض",sel2("lst",[["1","1"],["2","2"]],cfg.lst))+'</div>'+
+  '<div class="box"><h3>الاستيكر</h3>'+opt("كام باركود فوق بعض",sel2("lst",[["1","1"],["2","2"]],cfg.lst))+txt("lgap","المسافة بين الاسم والخطوط (مم)","0")+opt("عرض خطوط الباركود",sel2("lbw",[["","تلقائي"],["3","عريض (هوامش أصغر)"]],cfg.lbw||""))+'<button class="main" onclick="lettersOpen()">طباعة حروف للكيبورد</button>'+'</div>'+
   (window.cloudPing?'<div class="box"><h3>السحابة</h3><button onclick="cloudPing()">اختبار كتابة</button> <button onclick="cloudRepair()">إعادة ضبط اتصال السحابة</button></div>':""));
   var o=$("main").querySelector('select[onchange*="\'pm\'"] option[value=""]');if(o)o.textContent=ML("r")+" (1)"
 };
