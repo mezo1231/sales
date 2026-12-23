@@ -17,13 +17,13 @@ body{padding:0 12px 40px;max-width:900px;margin:0 auto}
 header{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
 nav{display:flex;gap:6px;margin-bottom:12px}
 nav button{flex:1;font-weight:700}
-button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid var(--line);background:var(--cbtn,var(--card));color:var(--ink);padding:10px 14px}
 button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700;padding:14px;width:100%}
 button.del{color:var(--bad)}
 input,textarea{font:inherit;width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 input:focus{border-color:var(--accent);outline:0}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.box{background:var(--cbox,var(--card));border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .mute{color:var(--mute);font-size:.8em}
@@ -405,7 +405,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=94,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=97,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -602,7 +602,7 @@ function sw(k,l,c,d){return'<div class="flex" style="flex-wrap:wrap">'+l.map(fun
 function drawSet(){
   var yn=function(k,c){return sel2(k,[["0","لا"],["1","نعم"]],c)};
   $("main").innerHTML=
-  '<div class="box"><h3>العرض</h3>'+opt("حجم الخط",'<div class="flex"><button onclick="sz(-2)">أ-</button><button onclick="sz(2)">أ+</button></div>')+opt("المظهر",sel2("theme",[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]],cfg.theme))+opt("لون البرنامج",sw("acc",ACC,cfg.acc,"#12705f"))+opt("لون الخلفية (للمظهر الفاتح)",sw("bg",BGS,cfg.bg,"#f3f5f4"))+opt("شكل الأرقام",sel2("dg",[["en","1 2 3"],["ar","١ ٢ ٣"]],cfg.dg))+txt("cur","اسم العملة (اختياري، فاضي = من غير عملة)","")+"</div>"+
+  '<div class="box"><h3>العرض</h3>'+opt("حجم الخط",'<div class="flex"><button onclick="sz(-2)">أ-</button><button onclick="sz(2)">أ+</button></div>')+opt("المظهر",sel2("theme",[["auto","تلقائي"],["light","فاتح"],["dark","غامق"]],cfg.theme))+opt("لون البرنامج",sw("acc",ACC,cfg.acc,"#12705f"))+opt("لون الخلفية (للمظهر الفاتح)",sw("bg",BGS,cfg.bg,"#f3f5f4"))+colorOpts()+opt("شكل الأرقام",sel2("dg",[["en","1 2 3"],["ar","١ ٢ ٣"]],cfg.dg))+txt("cur","اسم العملة (اختياري، فاضي = من غير عملة)","")+"</div>"+
   '<div class="box"><h3>أسماء الأسعار في شاشة البيع</h3>'+txt("nr","اسم السعر الأول","قطاعي")+txt("nw","اسم السعر التاني","جملة")+txt("nb","اسم سعر الشراء","سعر الشراء")+"</div>"+
   '<div class="box"><h3>البيع</h3>'+opt("نوع السعر عند فتح فاتورة",sel2("pm",[["","يسألني كل فاتورة"],["r",ML("r")+" دايمًا"],["w",ML("w")+" دايمًا"],["b",ML("b")+" دايمًا"]],pin||""))+txt("dq","الكمية الافتراضية","1")+opt("إظهار الربح دايمًا",sel2("sp",[["0","لا (بالعين)"],["1","نعم"]],cfg.sp))+opt("تقليل المخزون عند البيع",yn("st",cfg.st))+txt("low","تنبيه لما الكمية تقل عن","5")+"</div>"+
   '<div class="box"><h3>الفاتورة وطابعة الورق</h3>'+txt("n","اسم المحل","")+txt("p","رقم التليفون","")+txt("a","العنوان","")+txt("ft","جملة أسفل الفاتورة (مثلًا: شكرًا لزيارتكم)","")+opt("مقاس الورق",sel2("paper",[["A4","A4"],["A5","A5"],["A6","A6"],["80","رول 80 مم"],["58","رول 58 مم"]],cfg.paper))+txt("pm2","هامش الورقة (مم)","5")+txt("rfs","حجم خط الفاتورة المطبوعة","14")+opt("طباعة التاريخ",yn("rd",cfg.rd))+opt("طباعة تلقائية مع حفظ وطباعة",yn("ap",cfg.ap))+'<p class="mute">اختيار الطابعة نفسها بيتم من نافذة الطباعة بتاعة المتصفح. والطباعة بتشتغل من اللينك المستقل.</p></div>'+
@@ -1386,6 +1386,76 @@ labelHtml=function(p){
   var half='<div style="height:'+h+'mm;overflow:hidden;display:flex;flex-direction:column;justify-content:center">'+(top?'<div style="font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;font-size:'+cfg.lns+'pt">'+top+"</div>":"")+bcSvg(p.bar||"",bh)+(num?'<div style="line-height:1.1;font-size:'+cfg.lbs+'pt">'+esc(p.bar||"")+"</div>":"")+"</div>";
   return'<div class="lbl" style="width:'+cfg.lw+'mm;height:'+cfg.lh+'mm;padding:0 1mm">'+half+half+"</div>"
 };
+
+/* ---- نسخة 96: ملصق الباركود يتبعت للـ XP-233B على طول (ويندوز بس) ---- */
+var _lp=lblPrint;
+function lblRaster(html,wmm,hmm){
+  var W=Math.round(wmm*8),H=Math.round(hmm*8),cw=wmm*96/25.4,ch=hmm*96/25.4;
+  var d=document.createElement("div");
+  d.setAttribute("style","width:"+cw+"px;height:"+ch+"px;background:#fff;color:#000;direction:rtl;line-height:1.5;font-family:"+getComputedStyle(document.body).fontFamily);
+  d.innerHTML="<style>.lsheet{display:grid}.lbl{box-sizing:border-box;overflow:hidden;text-align:center;padding:1mm;display:flex;flex-direction:column;justify-content:center}.lbn{line-height:1.1;max-height:2.3em;overflow:hidden;font-weight:700}.lbp{font-weight:700}svg{shape-rendering:crispEdges}</style>"+html;
+  var s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+cw+' '+ch+'"><foreignObject width="'+cw+'" height="'+ch+'">'+new XMLSerializer().serializeToString(d)+'</foreignObject></svg>';
+  return new Promise(function(ok,no){
+    var im=new Image();
+    im.onload=function(){
+      var c=document.createElement("canvas");c.width=W;c.height=H;
+      var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,0,0);
+      var p=x.getImageData(0,0,W,H).data,wb=Math.ceil(W/8),b=new Uint8Array(wb*H).fill(255);
+      for(var y=0;y<H;y++)for(var i=0;i<W;i++){var k=(y*W+i)*4;if(p[k]+p[k+1]+p[k+2]<420)b[y*wb+(i>>3)]&=~(128>>(i&7))}
+      ok({wb:wb,h:H,bits:b})
+    };
+    im.onerror=function(){no(new Error("ما قدرتش أرسم الملصق"))};
+    im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)
+  })
+}
+async function xpDevice(){
+  var is=function(d){return d.vendorId===0x0483&&d.productId===0x5743};
+  var d=(await navigator.usb.getDevices()).filter(is)[0];
+  return d||navigator.usb.requestDevice({filters:[{vendorId:0x0483,productId:0x5743}]})
+}
+var xpBusy=false;
+lblPrint=async function(){
+  if(!navigator.usb||!/Windows/.test(navigator.userAgent))return _lp();
+  if(xpBusy)return;xpBusy=true;
+  var dev;
+  try{
+    var p=P.find(function(x){return x.id==lblId}),n=Math.min(500,Math.max(1,parseInt($("lcn").value)||1)),c=+cfg.lc||1,
+        w=c*(+cfg.lw)+(c-1)*(+cfg.lg),h=+cfg.lh;
+    if(w>56){c=1;w=Math.min(+cfg.lw,56)} /* رول عرضه ملصق واحد */
+    dev=await xpDevice();
+    await dev.open();
+    if(!dev.configuration)await dev.selectConfiguration(1);
+    var itf=null,ep=null;
+    dev.configuration.interfaces.forEach(function(f){f.alternate.endpoints.forEach(function(e){if(ep===null&&e.direction==="out"&&e.type==="bulk"){itf=f.interfaceNumber;ep=e.endpointNumber}})});
+    await dev.claimInterface(itf);
+    var enc=new TextEncoder(),send=async function(u){var r=await dev.transferOut(ep,u);if(r.status!=="ok")throw new Error("الطابعة ما استلمتش")};
+    var job=async function(count,copies){
+      var r=await lblRaster(c>1?lblSheet(p,count):labelHtml(p),w,h);
+      await send(enc.encode("SIZE "+w+" mm,"+h+" mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,"+r.wb+","+r.h+",0,"));
+      await send(r.bits);
+      await send(enc.encode("\r\nPRINT 1,"+copies+"\r\n"))
+    };
+    var full=Math.floor(n/c);
+    if(full)await job(c,full);
+    if(n%c)await job(n%c,1);
+    say("اتبعت للطابعة")
+  }catch(e){
+    if(e.name!=="NotFoundError")say("ما طبعش: "+e.message);
+    else say("اختار BAR PRINTER واتأكد إن الطابعة شغالة")
+  }finally{
+    xpBusy=false;
+    if(dev&&dev.opened)try{await dev.close()}catch(e){}
+  }
+};
+
+/* ---- نسخة 97: ألوان الكلام والخانات ---- */
+var CLRS=["#000000","#1f2937","#4b5563","#9ca3af","#ffffff","#fdf6e3","#1e3a8a","#2563eb","#93c5fd","#dbeafe","#065f46","#16a34a","#bbf7d0","#7f1d1d","#dc2626","#fecaca","#9d174d","#f9a8d4","#6b21a8","#e9d5ff","#c2410c","#fed7aa","#a16207","#fde047","#fef9c3","#5c4033","#0e7490","#cffafe"];
+var CKEYS=[["cink","--ink","لون الكلام الأساسي","var(--ink)"],["cmute","--mute","لون الكلام الفرعي","var(--mute)"],["cacc","--accent-ink","لون الكلام على الملون (الإجمالي)","var(--accent-ink)"],["cbtn","--cbtn","لون الأزرار","var(--card)"],["cbox","--cbox","لون خلفية القايمة والصناديق","var(--card)"]];
+window.colorOpts=function(){return CKEYS.map(function(k){var v=cfg[k[0]]||"";
+  return opt(k[2],sw(k[0],CLRS,v,k[3])+'<button style="margin-top:6px" onclick="setOpt(\''+k[0]+'\',\'\');drawSet()">الافتراضي</button>'+'<div class="flex" style="margin-top:6px">أي درجة تانية <input type="color" style="width:70px;height:44px;padding:2px" value="'+(v||"#888888")+'" onchange="setOpt(\''+k[0]+'\',this.value);drawSet()"></div>')}).join("")}
+var _ac=applyCfg;applyCfg=function(){_ac();var s=document.documentElement.style;CKEYS.forEach(function(k){var v=cfg[k[0]];if(v)s.setProperty(k[1],v);else if(k[0]!=="cacc")s.removeProperty(k[1])})};
+(function(){var e=document.createElement("style");e.textContent="#sg button{background:var(--cbox,var(--card))}@media print{:root{--ink:#000!important;--mute:#444!important;--cbox:#fff!important;--cbtn:#fff!important}}";document.head.appendChild(e)})();
+applyCfg();
 
 /* ---- الإعدادات ---- */
 var _s=drawSet;
@@ -3174,7 +3244,7 @@ var css=document.createElement("style");
 css.textContent='#rcp .tb tr.sum td{border:0!important;background:transparent!important}#rcp .tb tr.sum b{font-size:1.35em;font-weight:800}'+
 '@media print{#rcp .tb td,#rcp .tb th{font-weight:700!important}}'+
 '#hbar{overflow-x:scroll;overflow-y:hidden;flex:none;height:18px;margin-bottom:4px}#hbar>div{height:1px}'+
-'html:not(.mob) #cb::-webkit-scrollbar:horizontal,html:not(.mob) #ptb::-webkit-scrollbar:horizontal{height:0;display:none}';
+'html:not(.mob) #colL #cb,html:not(.mob) #colL #ptb{overflow-x:hidden!important}';
 document.head.appendChild(css);
 /* القوايم: خانة البيع والمشتريات ليها معالج قديم، وده لباقي الخانات */
 window.addEventListener("keydown",function(e){
