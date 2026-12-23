@@ -405,7 +405,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=97,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=98,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -572,13 +572,14 @@ function labelHtml(p){
   var code=p.bar||"",pr=cfg.lpt==="w"?p.whole:p.sell;
   return'<div class="lbl" style="width:'+cfg.lw+'mm;height:'+cfg.lh+'mm">'+(cfg.ln==="1"?'<div class="lbn" style="font-size:'+cfg.lns+'pt">'+esc(p.name)+"</div>":"")+bcSvg(code,cfg.lbh)+(cfg.lb==="1"?'<div class="lbc" style="font-size:'+cfg.lbs+'pt">'+esc(code)+"</div>":"")+(cfg.lp==="1"?'<div class="lbp" style="font-size:'+cfg.lps+'pt">'+f(pr)+"</div>":"")+"</div>"
 }
-function lblSheet(p,n){var h="",i;for(i=0;i<n;i++)h+=labelHtml(p);return'<div class="lsheet" style="grid-template-columns:repeat('+(+cfg.lc||1)+','+cfg.lw+'mm);gap:0 '+cfg.lg+'mm">'+h+"</div>"}
+function lblPer(){return cfg.lst==="2"?2:1}
+function lblSheet(p,n){var h="",i,k=lblPer();for(i=0;i<n;i+=k)h+=labelHtml(p,Math.min(k,n-i));return'<div class="lsheet" style="grid-template-columns:repeat('+(+cfg.lc||1)+','+cfg.lw+'mm);gap:0 '+cfg.lg+'mm">'+h+"</div>"}
 var lblId=null;
 function labelsOpen(id){
   var p=P.find(function(x){return x.id==id});if(!p)return;
   if(!p.bar){say("الصنف ده مالوش باركود. ضيف باركود الأول");return}
   lblId=id;
-  $("ov").innerHTML='<div class="box"><h3>ملصق: '+esc(p.name)+'</h3><div class="mute">عدد الملصقات</div><input id="lcn" type="number" inputmode="numeric" value="'+(cfg.lcp||1)+'" oninput="lblPrev()"><br><br><div id="lpv" style="overflow:auto;background:#ccc;padding:8px;border-radius:8px"></div><br><button class="main" onclick="lblPrint()">🖨 طباعة</button><br><br><button onclick="closeOv()">رجوع</button></div>';
+  $("ov").innerHTML='<div class="box"><h3>ملصق: '+esc(p.name)+'</h3><div class="mute">عدد الباركودات</div><input id="lcn" type="number" inputmode="numeric" value="'+(cfg.lcp||1)+'" oninput="lblPrev()"><br><br><div id="lpv" style="overflow:auto;background:#ccc;padding:8px;border-radius:8px"></div><br><button class="main" onclick="lblPrint()">🖨 طباعة</button><br><br><button onclick="closeOv()">رجوع</button></div>';
   $("ov").style.display="block";$("ov").scrollTop=0;lblPrev()
 }
 function lblPrev(){var p=P.find(function(x){return x.id==lblId}),n=Math.max(1,parseInt($("lcn").value)||1);$("lpv").innerHTML=lblSheet(p,Math.min(n,6))}
@@ -1378,28 +1379,30 @@ drawModes=function(){
 /* ---- باركودين فوق بعض على الاستيكر ---- */
 DEFS.lst="2";if(!cfg.lst)cfg.lst="2";
 var _lb=labelHtml;
-labelHtml=function(p){
+labelHtml=function(p,m){
   if(cfg.lst!=="2")return _lb(p);
   var h=cfg.lh/2,nm=cfg.ln==="1",num=cfg.lb==="1",pr=cfg.lp==="1"?f(cfg.lpt==="w"?p.whole:p.sell):"";
   var bh=Math.max(3,Math.min(+cfg.lbh,h-(nm||pr?cfg.lns*0.4:0)-(num?cfg.lbs*0.4:0)-1.5));
   var top=[nm?esc(p.name):"",pr].filter(Boolean).join(" - ");
   var half='<div style="height:'+h+'mm;overflow:hidden;display:flex;flex-direction:column;justify-content:center">'+(top?'<div style="font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;font-size:'+cfg.lns+'pt">'+top+"</div>":"")+bcSvg(p.bar||"",bh)+(num?'<div style="line-height:1.1;font-size:'+cfg.lbs+'pt">'+esc(p.bar||"")+"</div>":"")+"</div>";
-  return'<div class="lbl" style="width:'+cfg.lw+'mm;height:'+cfg.lh+'mm;padding:0 1mm">'+half+half+"</div>"
+  return'<div class="lbl" style="width:'+cfg.lw+'mm;height:'+cfg.lh+'mm;padding:0 1mm">'+half+(m===1?'<div style="height:'+h+'mm"></div>':half)+"</div>"
 };
 
 /* ---- نسخة 96: ملصق الباركود يتبعت للـ XP-233B على طول (ويندوز بس) ---- */
 var _lp=lblPrint;
-function lblRaster(html,wmm,hmm){
+function lblRaster(html,wmm,hmm,mods){
   var W=Math.round(wmm*8),H=Math.round(hmm*8),cw=wmm*96/25.4,ch=hmm*96/25.4;
   var d=document.createElement("div");
   d.setAttribute("style","width:"+cw+"px;height:"+ch+"px;background:#fff;color:#000;direction:rtl;line-height:1.5;font-family:"+getComputedStyle(document.body).fontFamily);
   d.innerHTML="<style>.lsheet{display:grid}.lbl{box-sizing:border-box;overflow:hidden;text-align:center;padding:1mm;display:flex;flex-direction:column;justify-content:center}.lbn{line-height:1.1;max-height:2.3em;overflow:hidden;font-weight:700}.lbp{font-weight:700}svg{shape-rendering:crispEdges}</style>"+html;
-  var s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+cw+' '+ch+'"><foreignObject width="'+cw+'" height="'+ch+'">'+new XMLSerializer().serializeToString(d)+'</foreignObject></svg>';
+  /* نسخة 98: هامش أمان حوالين الملصق، وكل خط في الباركود عدد صحيح من نقط الطابعة */
+  var k=Math.max(1,Math.floor((W-40)*(wmm-2)/wmm/mods)),iw=Math.min(W-32,Math.round(k*mods*wmm/(wmm-2))),ih=H-32;
+  var s='<svg xmlns="http://www.w3.org/2000/svg" width="'+iw+'" height="'+ih+'" preserveAspectRatio="none" viewBox="0 0 '+cw+' '+ch+'"><foreignObject width="'+cw+'" height="'+ch+'">'+new XMLSerializer().serializeToString(d)+'</foreignObject></svg>';
   return new Promise(function(ok,no){
     var im=new Image();
     im.onload=function(){
       var c=document.createElement("canvas");c.width=W;c.height=H;
-      var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,0,0);
+      var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,Math.round((W-iw)/2),16);
       var p=x.getImageData(0,0,W,H).data,wb=Math.ceil(W/8),b=new Uint8Array(wb*H).fill(255);
       for(var y=0;y<H;y++)for(var i=0;i<W;i++){var k=(y*W+i)*4;if(p[k]+p[k+1]+p[k+2]<420)b[y*wb+(i>>3)]&=~(128>>(i&7))}
       ok({wb:wb,h:H,bits:b})
@@ -1430,14 +1433,14 @@ lblPrint=async function(){
     await dev.claimInterface(itf);
     var enc=new TextEncoder(),send=async function(u){var r=await dev.transferOut(ep,u);if(r.status!=="ok")throw new Error("الطابعة ما استلمتش")};
     var job=async function(count,copies){
-      var r=await lblRaster(c>1?lblSheet(p,count):labelHtml(p),w,h);
+      var r=await lblRaster(c>1?lblSheet(p,count):labelHtml(p,count),w,h,(bcMods(p.bar||"")||"").length+20);
       await send(enc.encode("SIZE "+w+" mm,"+h+" mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,"+r.wb+","+r.h+",0,"));
       await send(r.bits);
       await send(enc.encode("\r\nPRINT 1,"+copies+"\r\n"))
     };
-    var full=Math.floor(n/c);
-    if(full)await job(c,full);
-    if(n%c)await job(n%c,1);
+    var unit=c*lblPer(),full=Math.floor(n/unit);
+    if(full)await job(unit,full);
+    if(n%unit)await job(n%unit,1);
     say("اتبعت للطابعة")
   }catch(e){
     if(e.name!=="NotFoundError")say("ما طبعش: "+e.message);
