@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=111,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=113,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -3599,8 +3599,7 @@ window.addEventListener("click",function(e){
 #pbox>#psd:empty,#pbox>#bsg:empty,#pbox>#bsel:empty{display:none!important}
 #pbox #pgrid>*{margin-top:0!important}
 #main #colL>#pbox,#main #pbox{row-gap:1px!important}
-#bp::selection{background:#fde047;color:#000}
-#mdl button:focus{outline:4px solid #f59e0b;outline-offset:-4px;background:#fde047;color:#000}
+#mdl button:focus{outline:4px solid #f59e0b;outline-offset:-4px;background:var(--hlb);color:var(--hlt)}
 </style>
 <script>
 /* ===== نسخة 111: نوافذ الاختيار بالأسهم فوق وتحت والإنتر ===== */
@@ -3625,5 +3624,46 @@ window.addEventListener("keydown",function(e){
 },true)
 })();
 </script>
+<style>/* نسخة 112: لون التحديد من اختيار المستخدم، في كل البرنامج */
+:root{--hlb:#fde047;--hlt:#000000}
+::selection{background:var(--hlb);color:var(--hlt)}
+html body tr.sel td,html body #psdd div.on{background:var(--hlb);color:var(--hlt)}
+html body .row.hl{background:var(--hlb);color:var(--hlt)}
+html body .row.hl *{color:var(--hlt)}
+</style>
+<script>
+(function(){
+var P=[["أصفر وكلام أسود","#fde047","#000000"],["سماوي وكلام أسود","#bfe3ff","#000000"],["برتقالي وكلام أسود","#ffc266","#000000"],["أزرق غامق وكلام أبيض","#0b3d91","#ffffff"],["أخضر غامق وكلام أبيض","#0a5c36","#ffffff"],["أسود وكلام أصفر","#000000","#ffe45c"]];
+function get(){var v=ld("hl",null);return v&&v.b?v:{b:P[0][1],t:P[0][2]}}
+function apply(){var v=get(),d=document.documentElement.style;d.setProperty("--hlb",v.b);d.setProperty("--hlt",v.t)}
+function lum(h){var n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255].reduce(function(a,c,i){c/=255;c=c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4);return a+c*[.2126,.7152,.0722][i]},0)}
+function put(b,t){sv("hl",{b:b,t:t});apply();sync()}
+function sync(){
+  var v=get();if(!$("hlbox"))return;
+  $("hlb").value=v.b;$("hlt").value=v.t;
+  var x=lum(v.b),y=lum(v.t);$("hlw").textContent=(Math.max(x,y)+.05)/(Math.min(x,y)+.05)<4.5?"⚠ اللونين قريبين من بعض، القراية هتبقى صعبة":""
+}
+function box(){
+  var a=$("main").querySelector('button[onclick="sz(2)"]');if(!a||$("hlbox"))return;
+  var e=document.createElement("div");e.className="box";e.id="hlbox";
+  e.innerHTML='<h3>لون التحديد</h3><div style="text-align:center;font-weight:700;padding:10px;border-radius:8px;background:var(--hlb);color:var(--hlt)">كده شكل التحديد 123</div><div class="flex" style="flex-wrap:wrap;margin-top:8px">'+P.map(function(p,i){return'<button data-hl="'+i+'" style="flex:1 1 45%;background:'+p[1]+';color:'+p[2]+'">'+p[0]+"</button>"}).join("")+'</div><div class="flex" style="margin-top:8px"><label style="flex:1">لون التحديد<input type="color" id="hlb" style="width:100%;height:44px"></label><label style="flex:1">لون الكلام<input type="color" id="hlt" style="width:100%;height:44px"></label></div><button id="hlx" style="margin-top:8px">🔁 بدّل اللونين</button><div id="hlw" class="mute"></div>';
+  a.closest(".box").after(e);
+  [].forEach.call(e.querySelectorAll("[data-hl]"),function(b){b.onclick=function(){var p=P[+b.dataset.hl];put(p[1],p[2])}});
+  $("hlb").oninput=function(){put(this.value,get().t)};
+  $("hlt").oninput=function(){put(get().b,this.value)};
+  $("hlx").onclick=function(){var v=get();put(v.t,v.b)};
+  sync()
+}
+new MutationObserver(box).observe($("main"),{childList:true,subtree:true});
+apply();box()
+})();
+</script>
+<style>/* نسخة 113: الصنف والكمية والأسعار أكبر درجتين، وباقي الشاشة زي ما هي */
+html body #bc,html body #bn,html body #qy,html body #pr,html body #bp{font-size:1.2rem!important}
+html body #bsell{font-size:1.4rem!important}
+html body #main table td,html body #pan table td,html body #mdl table td{font-size:1.2em}
+html body #sg,html body #bsg,html body #info{font-size:1.2em}
+html body #main .row,html body #pan .row{font-size:1.2em}
+</style>
 </body>
 </html>
