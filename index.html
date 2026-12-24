@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=107,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=108,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -3381,7 +3381,7 @@ var _ds=drawSet;drawSet=function(){_ds();
 /* ===== نسخة 103: F12 في المشتريات، المورد الجديد بيتسجل، وأزرار الإفات أصغر ===== */
 (function(){
 var css=document.createElement("style");
-css.textContent='#colR .sc.bsm button{font-size:.55em;padding:4px 8px;min-width:0;max-width:100%}';
+css.textContent='#main .sc.bsm{display:flex;flex-wrap:wrap;gap:6px}#main .sc.bsm button{width:auto;min-width:0;min-height:0;max-width:100%;font-size:.65em;padding:6px 10px}';
 document.head.appendChild(css);
 window.buyNew=function(){
   if(document.body.classList.contains("lock")&&!ld("ck_perm",{cust:1,cost:1}).new){say("تسجيل صنف جديد مقفول");return}
@@ -3413,8 +3413,8 @@ var _ps=psave;psave=window.psave=function(){
 <script>
 /* ===== نسخة 104: أسماء الملفات، وإرسال صورة الفاتورة واتساب ===== */
 function fday(x){var d=new Date(x),p=function(n){return(n<10?"0":"")+n};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
-function fname(x){var d=new Date(x);return d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()}
-function salesName(L){var a=fname(L[0].date),b=fname(L[L.length-1].date);return"فواتير "+(a===b?a:a+" إلى "+b)}
+function fname(x,noY){var d=new Date(x);return d.getDate()+"."+(d.getMonth()+1)+(noY?"":"."+String(d.getFullYear()).slice(-2))}
+function salesName(L){var a=L[0].date,b=L[L.length-1].date;return"فواتير "+(fname(a)===fname(b)?fname(a):fname(a,new Date(a).getFullYear()===new Date(b).getFullYear())+" إلى "+fname(b))}
 (function(){
 function draw1(v){
   var W=720,M=30,rows=[],c=document.createElement("canvas"),x=c.getContext("2d");
