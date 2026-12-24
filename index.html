@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=109,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=111,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -3536,6 +3536,93 @@ new MutationObserver(show).observe($("main"),{childList:true,subtree:true});
 window.addEventListener("resize",show);
 var _sz=sz;sz=window.sz=function(d){_sz(d);show()};
 show()
+})();
+</script>
+<script>
+/* ===== نسخة 110: أسهم بين سطور الفاتورة، حفظ المكتوب لكل فاتورة، وتأكيد الحذف ===== */
+(function(){
+function shown(id){var e=$(id);return!!e&&getComputedStyle(e).display!=="none"}
+
+/* سهم فوق/تحت بيتنقل بين سطور فاتورة البيع (بترتيبها على الشاشة) */
+window.addEventListener("keydown",function(e){
+  var k=e.key;if((k!=="ArrowUp"&&k!=="ArrowDown")||tab!=="sale"||e.ctrlKey||e.altKey||e.shiftKey||shown("mdl")||shown("ov"))return;
+  var t=e.target,bc=$("bc");
+  if(bc&&bc.value)return; /* وانت بتبحث السهم للاقتراحات */
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&!/^(bc|qy|pr)$/.test(t.id))return;
+  var rows=[].slice.call(document.querySelectorAll("#cb tr[data-i]"));if(!rows.length)return;
+  e.preventDefault();e.stopPropagation();
+  var cur=-1,li=lineIdx();rows.forEach(function(x,n){if(+x.dataset.i===li)cur=n});
+  if(sel>=0)cur=Math.max(0,Math.min(rows.length-1,cur+(k==="ArrowDown"?1:-1)));
+  selL(+rows[cur].dataset.i);rows[cur].scrollIntoView({block:"nearest"})
+},true);
+
+/* اللي مكتوب في خانة الصنف بيفضل مع فاتورته */
+var keepT={};
+function key(){
+  if(tab==="sale"){var d=DR[ci];return d?"s"+d.n+"|"+(d.ed||""):""}
+  if(tab==="buy"){var b=ld("pdraft",null);return b?"b"+b.n:""}
+  return""
+}
+function ids(){return tab==="sale"?["bc","qy","pr"]:["bn","bp"]}
+function watch(){
+  var k=key();if(!k)return;
+  var t=tab,val={},any=false;
+  ids().forEach(function(i){if($(i)){val[i]=$(i).value;if(i!=="qy"&&val[i])any=true}});
+  var sel0=t==="sale"?cur:bsel;
+  setTimeout(function(){
+    var n=key();if(tab!==t||!n||n===k)return;
+    if(any)keepT[k]={v:val,p:sel0};else delete keepT[k];
+    var m=keepT[n];if(!m)return;
+    var first=$(ids()[0]);if(!first)return;
+    first.value=m.v[first.id]||"";
+    if(!m.p)first.dispatchEvent(new Event("input",{bubbles:true}));
+    if(t==="sale")cur=m.p;else bsel=m.p;
+    ids().forEach(function(i){if($(i)&&m.v[i]!=null)$(i).value=m.v[i]})
+  },0)
+}
+window.addEventListener("click",watch,true);
+window.addEventListener("keydown",watch,true);
+
+/* تأكيد قبل أي حذف ما كانش بيسأل */
+window.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button");if(!b)return;
+  var a=b.getAttribute("onclick")||"";
+  if(!/^(cart\.splice|pdel\(|delPe\()/.test(a))return;
+  if(b._ok){b._ok=false;return}
+  e.preventDefault();e.stopPropagation();
+  var row=b.closest("tr,.row"),name=/^cart/.test(a)?(cart[+a.match(/splice\((\d+)/)[1]]||{}).name:row?(row.querySelector("b")||row.cells[1]||{}).textContent:"";
+  askBox('<b>تأكيد الحذف؟</b><div class="mute">'+esc(name||"")+'</div>',[["أيوه، احذف",function(){b._ok=true;b.click()},"del"],["إلغاء",function(){}]])
+},true)
+})();
+</script>
+<style>/* نسخة 111 */
+#pbox>#psd:empty,#pbox>#bsg:empty,#pbox>#bsel:empty{display:none!important}
+#pbox #pgrid>*{margin-top:0!important}
+#main #colL>#pbox,#main #pbox{row-gap:1px!important}
+#bp::selection{background:#fde047;color:#000}
+#mdl button:focus{outline:4px solid #f59e0b;outline-offset:-4px;background:#fde047;color:#000}
+</style>
+<script>
+/* ===== نسخة 111: نوافذ الاختيار بالأسهم فوق وتحت والإنتر ===== */
+(function(){
+function open(){return $("mdl").style.display==="flex"}
+function btns(){return[].slice.call($("mdl").querySelectorAll("button")).filter(function(b){return b.offsetParent&&!b.disabled})}
+/* أول ما النافذة تفتح: نقف على أول اختيار (لو ما فيش حاجة متعلّم عليها) */
+new MutationObserver(function(){
+  setTimeout(function(){
+    if(!open()||$("mdl").contains(document.activeElement)||$("mdl").querySelector("textarea,input"))return;
+    var b=btns()[0];if(b)b.focus()
+  },0)
+}).observe($("mdl"),{childList:true,attributes:true,attributeFilter:["style"]});
+window.addEventListener("keydown",function(e){
+  var k=e.key;if(!open()||(k!=="ArrowUp"&&k!=="ArrowDown"&&k!=="Enter")||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  var L=btns();if(!L.length)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var i=L.indexOf(document.activeElement);
+  if(k==="Enter"){if(!e.repeat&&i>=0)L[i].click();return}
+  i=i<0?0:(i+(k==="ArrowDown"?1:L.length-1))%L.length;
+  L[i].focus()
+},true)
 })();
 </script>
 </body>
