@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=113,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=114,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -3665,5 +3665,71 @@ html body #main table td,html body #pan table td,html body #mdl table td{font-si
 html body #sg,html body #bsg,html body #info{font-size:1.2em}
 html body #main .row,html body #pan .row{font-size:1.2em}
 </style>
+<style>/* نسخة 114: خانة اسم العميل + توسيع جدول البيع (كمبيوتر بس) */
+#cuw{flex:none;margin:0 0 8px}
+#colR #cuw{margin:0}
+#cuw input{width:100%;box-sizing:border-box;margin:0}
+html:not(.mob) body #main.w2 #colL{gap:3px}
+html:not(.mob) body #main.w2 #colL>#ibx{padding-top:6px!important;padding-bottom:6px!important;margin:0!important}
+html:not(.mob) body #main.w2 #colL>#cb{margin:0!important;padding:4px!important}
+html:not(.mob) body #main.w2 #colL #cb table{width:100%!important;min-width:0!important;margin:0}
+html:not(.mob) body #main.w2 #colL #cb th,html:not(.mob) body #main.w2 #colL #cb td{padding-left:4px!important;padding-right:4px!important;min-width:0!important}
+html:not(.mob) body #main.w2 #colL #cb td:nth-child(2){white-space:normal!important;overflow-wrap:anywhere}
+</style>
+<script>/* ===== نسخة 114: اسم العميل في فاتورة البيع (بيتحفظ مع الفاتورة ومبيتطبعش) ===== */
+(function(){
+  function cur(){return DR[ci]||{}}
+  var _sy=syncDR;syncDR=function(){var c=cur().cust;_sy();if(c)DR[ci].cust=c};
+  function fill(){var i=$("cun");if(i&&document.activeElement!==i&&i.value!==(cur().cust||""))i.value=cur().cust||""}
+  function ensure(){
+    var m=$("main"),w=$("cuw"),sc=m&&m.querySelector(".sc");
+    if(tab!=="sale"||!$("md")||!sc){if(w)w.remove();return}
+    if(!w){
+      w=document.createElement("div");w.id="cuw";
+      w.innerHTML='<input id="cun" placeholder="👤 اسم العميل" list="cul" autocomplete="off"><datalist id="cul"></datalist>';
+      var i=w.firstChild;
+      i.onfocus=function(){$("cul").innerHTML=C.map(function(x){return'<option value="'+esc(x.n||x.name||"")+'">'}).join("")};
+      i.oninput=function(){DR[ci].cust=i.value;saveDR();if(!i.value)delete DR[ci].cust,sv("drafts",{DR:DR,ci:ci,dn:dn})};
+      i.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();e.stopPropagation();if($("bc"))$("bc").focus()}};
+    }
+    if(w.nextElementSibling!==sc)sc.parentNode.insertBefore(w,sc);
+    fill()
+  }
+  var _li=loadInv;loadInv=function(){if($("cun"))$("cun").blur();_li.apply(this,arguments);ensure()};
+  function addCust(n){
+    if(n&&!C.some(function(x){return nz(String(x.n||x.name||"").trim())===nz(n)})){C.push({id:"n"+Date.now()+Math.floor(Math.random()*1e4),n:n,p:""});sv("c",C)}
+  }
+  var _sv=save;save=function(show){
+    if(!cart.length)return _sv.apply(this,arguments);
+    var d=cur(),ed=d.ed,raw=d.cust,n=String(raw||"").trim(),k=ci;
+    delete d.cust;
+    var out=_sv.apply(this,arguments);
+    if(cart.length&&DR[k]&&DR[k].cart===cart){if(raw)DR[k].cust=raw;return out} /* الحفظ ما تمش */
+    var v=ed?I.find(function(x){return x.id===ed}):I[0];
+    if(v&&(n||v.cust)){if(n)v.cust=n;else delete v.cust;sv("i",I);addCust(n)}
+    fill();return out
+  };
+  var _ed=editInv;editInv=function(id){
+    var had=DR.some(function(d){return d.ed===id});
+    _ed.apply(this,arguments);
+    var v=I.find(function(x){return x.id===id});
+    if(!had&&v&&v.cust&&DR[ci].ed===id){DR[ci].cust=v.cust;saveDR();fill()}
+  };
+  var _ls=listInv;listInv=function(){
+    _ls.apply(this,arguments);
+    [].forEach.call(document.querySelectorAll('#il button[onclick^="openInv("]'),function(b){
+      var id=+b.getAttribute("onclick").replace(/\D/g,""),v=I.find(function(x){return x.id===id}),r=b.closest(".row");
+      if(v&&v.cust&&r)r.querySelector(".mute").insertAdjacentHTML("beforebegin",'<div>👤 '+esc(v.cust)+'</div>')
+    })
+  };
+  var _vw=drawInvView;drawInvView=function(){
+    _vw.apply(this,arguments);
+    var v=I.find(function(x){return x.id===vi}),b=document.querySelector('button[onclick^="editInv("]');
+    if(v&&v.cust&&b)b.parentNode.querySelector(".mute").insertAdjacentHTML("afterend",'<div><b>👤 '+esc(v.cust)+'</b></div>')
+  };
+  new MutationObserver(ensure).observe($("main"),{childList:true,subtree:true});
+  ensure()
+})();
+</script>
 </body>
 </html>
