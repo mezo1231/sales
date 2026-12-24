@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=114,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=115,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -3729,6 +3729,40 @@ html:not(.mob) body #main.w2 #colL #cb td:nth-child(2){white-space:normal!import
   };
   new MutationObserver(ensure).observe($("main"),{childList:true,subtree:true});
   ensure()
+})();
+</script>
+<style>/* نسخة 115: ✕ على اليمين والكشاف في النص، وأقسام الضبط قوايم بتتفتح */
+#camrow{width:100%;justify-content:flex-start!important;gap:0!important;direction:rtl}
+#camrow button{height:80px;margin:0!important;font-size:2.2rem;flex:none}
+#camrow #camx0{order:1;width:34%}
+#camrow #camf{order:2;width:32%}
+.sg>.sgh{cursor:pointer;display:flex!important;justify-content:space-between;align-items:center;min-height:52px;user-select:none}
+.sg>.sgh::after{content:"◀";font-size:.8em;opacity:.7}
+.sg.op>.sgh::after{content:"▼"}
+.sg:not(.op)>:not(.sgh){display:none!important}
+</style>
+<script>/* ===== نسخة 115 ===== */
+(function(){
+  var x=$("cam").querySelector('button[onclick="stopScan()"]');
+  x.id="camx0";x.textContent="✕";x.setAttribute("aria-label","إغلاق الكاميرا");x.parentNode.id="camrow";
+  var op=null;
+  function arrange(){
+    if(tab!=="set"){op=null;return}
+    var all=$("main").querySelectorAll(".sg");if(!all.length)return;
+    var first=all[0],col=$("sgcol");
+    if(!col){col=document.createElement("div");col.className="sg";col.id="sgcol";col.innerHTML='<div class="sgh">🎨 الألوان</div><div class="box" id="colbox"></div>';col.firstChild.className=first.querySelector(".sgh").className;first.after(col)}
+    var cb=$("colbox"),box=first.querySelector(".box");
+    [].slice.call(box.children).forEach(function(r){if(r.tagName!=="H3"&&/^\s*لون/.test(r.textContent))cb.appendChild(r)});
+    var hl=$("hlbox");if(hl&&hl.parentNode!==col)col.appendChild(hl);
+    [].forEach.call($("main").querySelectorAll(".sg"),function(g){
+      var h=g.querySelector(".sgh");if(!h)return;
+      var k=h.textContent.trim();g.classList.toggle("op",k===op);
+      h.setAttribute("role","button");h.setAttribute("aria-expanded",k===op);
+      h.onclick=function(){op=op===k?null:k;arrange();if(op)h.scrollIntoView({block:"start"})}
+    })
+  }
+  new MutationObserver(arrange).observe($("main"),{childList:true,subtree:true});
+  arrange()
 })();
 </script>
 </body>
