@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=108,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=109,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -3521,6 +3521,21 @@ window.xs=xs=function(){
   var L=I.slice().sort(function(a,b){return(new Date(a.date)-new Date(b.date))||((+a.no||0)-(+b.no||0))});
   dl(salesName(L)+".html",build(L),"text/html;charset=utf-8")
 };
+})();
+</script>
+<script>
+/* ===== نسخة 109: نسبة التكبير جنب أ- أ+ في الضبط ===== */
+(function(){
+function show(){
+  var b=$("main").querySelector('button[onclick="sz(2)"]');if(!b)return;
+  var e=$("fsp");if(!e){e=document.createElement("b");e.id="fsp";e.style.cssText="align-self:center;white-space:nowrap";b.parentNode.appendChild(e)}
+  var w=Math.round((parseFloat(document.body.style.zoom)||1)*100),t=Math.round(fs/20*100)+"%"+(w!==100?" (البكرة "+w+"%)":"");
+  if(e.textContent!==t)e.textContent=t
+}
+new MutationObserver(show).observe($("main"),{childList:true,subtree:true});
+window.addEventListener("resize",show);
+var _sz=sz;sz=window.sz=function(d){_sz(d);show()};
+show()
 })();
 </script>
 </body>
