@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=120,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=122,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -2356,7 +2356,7 @@ window.pNew=function(){PD.list.push({n:++PD.n,supp:"",lines:[]});PD.ci=PD.list.l
 window.pdAll=function(){return PD.list};
 function pDoClose(i){
   PD.list.splice(i,1);
-  if(!PD.list.length)PD.list.push({n:++PD.n,supp:"",lines:[]});
+  if(!PD.list.length){PD.n=1;PD.list.push({n:1,supp:"",lines:[]})}
   PD.ci=Math.min(i>PD.ci?PD.ci:(i<PD.ci?PD.ci-1:PD.ci),PD.list.length-1);
   if(PD.ci<0)PD.ci=0;
   svPD();draw()
@@ -3040,7 +3040,7 @@ function trimJunk(t){
   a=a.map(function(w){return w.replace(/^[٠١]+(?=[\u0621-\u064A])/,"")}).filter(function(w){return!/^([\u0660-\u0669\u06F0-\u06F9]+|\[\]|0)$/.test(w)});
   while(a.length&&junk(a[0]))a.shift();
   while(a.length&&junk(a[a.length-1],true))a.pop();
-  var s=a.join(" ");
+  var s=a.join(" ").replace(/(^|\s)(0{1,2}) ?ومل(?=\s|$)/g,function(m,p,z){return p+(z==="0"?"90":"900")+"مل"});
   return /[\u0621-\u064Aa-zA-Z]{3}/.test(s)&&!/^ال[اإ]جمال/.test(s)?s:""
 }
 /* تنضيف نص الصورة: سطر لكل صنف، من غير رموز زيادة ولا عمود الترقيم */
@@ -3219,7 +3219,7 @@ addB=function(){
 };
 window.ocrClean=clean;
 function menu(){
-  var Q=getQ(),bs=[["اختار صورة من الاستوديو (عربي)",function(){pickImage("ara")},"main"],["عربي وإنجليزي (يقرا مرتين)",function(){pickImage("ara+eng")}],["لصق أسماء من نص منسوخ",function(){review("")}]];
+  var Q=getQ(),bs=[["اختار صورة من الاستوديو",function(){pickImage("ara+eng")},"main"],["لصق أسماء من نص منسوخ",function(){review("")}]];
   if(Q)bs.unshift(["كمّل القايمة المحفوظة ("+Math.max(0,Q.items.length-Q.i)+" باقي)",function(){show(true)},"main"]);
   bs.push(["إلغاء",null]);
   askBox('<b>قايمة أصناف من فاتورة</b><div class="mute">الصورة بتتقرا على الجهاز نفسه. الأسعار بتكتبها إنت.</div>',bs)
