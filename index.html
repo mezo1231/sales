@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=122,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=123,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -3899,6 +3899,34 @@ html:not(.mob) body #main.w2 #colL #cb td:nth-child(2){white-space:normal!import
   function keep(f){return function(){var o=cfg.om,r=f.apply(this,arguments);if(o&&!cfg.om){cfg.om=o;(window._sv||sv)("cfg",cfg)}return r}}
   resetCfg=keep(resetCfg);saveCfg=keep(saveCfg);
   omSync()
+})();
+</script>
+<script>/* ===== نسخة 123: البحث يفهم الكتابات المختلفة (مسكره / ماسكارا). النتايج المطابقة الأول، والقريبة بعدها ===== */
+(function(){
+  var C={};
+  function sk(w){
+    var s=w.replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/ء/g,"").replace(/(.)\1+/g,"$1");
+    if(s.length>3&&s.charAt(0)==="ا")s=s.slice(1);
+    s=s.charAt(0)+s.slice(1).replace(/[اوي]/g,"");
+    if(s.length>2)s=s.replace(/ه$/,"");
+    return s
+  }
+  function keys(p){var c=C[p.id];if(!c||c.n!==p.name){var n=nz(p.name);c=C[p.id]={n:p.name,t:n,w:n.split(/[^\u0621-\u064Aa-z0-9]+/).filter(Boolean).map(sk)}}return c}
+  var _f=find;find=function(v,lim){
+    var out=_f.apply(this,arguments),q=nz(String(v));
+    if(out.length>=lim||!/[\u0621-\u064A]{3}/.test(q))return out;
+    var ws=q.split(" ").filter(Boolean).map(function(w){return{w:w,s:/^[\u0621-\u064A]{3,}$/.test(w)?sk(w):""}});
+    var seen={};out.forEach(function(p){seen[p.id]=1});
+    for(var i=0;i<P.length&&out.length<lim;i++){
+      var p=P[i];if(seen[p.id])continue;var c=keys(p);
+      if(ws.every(function(x){
+        if(c.t.indexOf(x.w)>-1)return true;
+        if(x.s.length<2)return false;
+        return c.w.some(function(k){return k===x.s||(x.w.length>=4&&x.s.length>=3&&k.indexOf(x.s)===0)})
+      }))out.push(p)
+    }
+    return out
+  };
 })();
 </script>
 </body>
