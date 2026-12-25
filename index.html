@@ -266,7 +266,7 @@ function addPe(k){var n=$("xn").value.trim();if(!n){say("اكتب الاسم");r
 function delPe(k,i){var L=k=="cust"?C:S;L.splice(i,1);sv(k=="cust"?"c":"s",L);draw()}
 function drawBak(){$("main").innerHTML='<div class="box"><h3>نسخة احتياطية</h3><p class="mute">بتحفظ كل بياناتك في ملف. اعملها كل أسبوع.</p><button class="main" onclick="bakNow()">تحميل نسخة احتياطية</button><br><br><div class="mute">استرجاع من ملف</div><input type="file" accept=".json" onchange="restore(this)"></div>'}
 function bakNow(){dl("backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({p:P,i:I,b:B,c:C,s:S,cfg:cfg}),"application/json")}
-function restore(el){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);P=d.p||[];I=d.i||[];B=d.b||[];C=d.c||[];S=d.s||[];cfg=Object.assign(cfg,d.cfg||{});sv("p",P);sv("i",I);sv("b",B);sv("c",C);sv("s",S);sv("cfg",cfg);say("تم الاسترجاع")}catch(e){say("الملف ده مش نسخة صحيحة")}};r.readAsText(el.files[0])}
+function restore(el){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);P=d.p||[];I=d.i||[];B=d.b||[];C=d.c||[];S=d.s||[];cfg=Object.assign(cfg,d.cfg||{});sv("p",P);sv("i",I);sv("b",B);sv("c",C);sv("s",S);sv("cfg",cfg);if(window.omSync)omSync();say("تم الاسترجاع")}catch(e){say("الملف ده مش نسخة صحيحة")}};r.readAsText(el.files[0])}
 function drawXl(){$("main").innerHTML='<div class="box"><h3>تصدير</h3><button class="main" onclick="xp()">تصدير الأصناف</button><br><br><button class="main" onclick="xs()">تصدير فواتير البيع (ملف بحث)</button></div><div class="box"><h3>استيراد الأصناف</h3><p class="mute">ملف Excel (xlsx) أو CSV بالترتيب: الاسم، الشراء، القطاعي، الجملة، الكمية، الباركود، أكواد أخرى (بينها علامة | ), مواصفات الصنف. أول صف ممكن يكون عناوين.</p><input type="file" accept=".csv,.txt" onchange="xi(this)"></div>'}
 function xp(){dl("products.csv",csv([["الاسم","الشراء","القطاعي","الجملة","الكمية","الباركود","أكواد أخرى","مواصفات الصنف"]].concat(P.map(function(p){return[p.name,p.buy,p.sell,p.whole,p.qty,p.bar,(p.b2||[]).join("|"),p.sp||""]}))))}
 function xs(){dl("sales.csv",csv([["التاريخ","النوع","الإجمالي","الربح"]].concat(I.map(function(v){return[v.date.slice(0,16).replace("T"," "),ML(v.mode),v.net,v.profit]}))))}
@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=117,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=120,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1154,7 +1154,7 @@ function pushArr(k){if(!synced[k]||asking[k])return;var cur=window.ld(k,[]),map=
 cur.forEach(function(r){var id=rid(r),j=cj(r),hj=hh(j);map[id]=hj;if(kn[id]!==hj)ops.push({ref:col(k).doc(id),data:JSON.parse(j)})});
 Object.keys(kn).forEach(function(id){if(!(id in map))ops.push({ref:col(k).doc(id),data:{_d:1,ut:Date.now()}})});
 known[k]=map;commit(ops);saveSt(k)}
-var SHARED=["n","p","a","ft","cur","nr","nw","nb","st","low"];
+var SHARED=["n","p","a","ft","cur","nr","nw","nb","st","low","om"];
 function shr(o){var r={};SHARED.forEach(function(x){if(o&&x in o)r[x]=o[x]});return r}
 function pushObj(k,v){meta(k).set(JSON.parse(cj(k==="cfg"?shr(v):v))).catch(function(e){console.error(e);cloudFail(e)})}
 var tm;function redraw(){clearTimeout(tm);tm=setTimeout(function(){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(!window.cart||!window.cart.length)draw()}catch(e){}},300)}
@@ -3000,8 +3000,35 @@ function deline(src){
   var L=90,n,j;
   for(Y=0;Y<H;Y++)for(X=0,n=0;X<=W;X++){if(X<W&&b[Y*W+X])n++;else{if(n>=L)for(j=X-n;j<X;j++)mark(j,Y);n=0}}
   for(X=0;X<W;X++)for(Y=0,n=0;Y<=H;Y++){if(Y<H&&b[Y*W+X])n++;else{if(n>=L)for(j=Y-n;j<Y;j++)mark(X,j);n=0}}
+  /* خط رأسي مايل أو متني: مسار متصل من فوق لتحت (بيزيح بكسل يمين أو شمال) أطول بكتير من أي حرف */
+  var dn=new Uint16Array(N),up=new Uint16Array(N),q;
+  function best(a,X,Y){var v=a[Y*W+X];if(X>0&&a[Y*W+X-1]>v)v=a[Y*W+X-1];if(X<W-1&&a[Y*W+X+1]>v)v=a[Y*W+X+1];return v}
+  for(Y=0;Y<H;Y++)for(X=0;X<W;X++)if(b[Y*W+X])dn[Y*W+X]=1+(Y?best(dn,X,Y-1):0);
+  for(Y=H-1;Y>=0;Y--)for(X=0;X<W;X++)if(b[Y*W+X])up[Y*W+X]=1+(Y<H-1?best(up,X,Y+1):0);
+  for(Y=0;Y<H;Y++)for(X=0;X<W;X++){q=Y*W+X;if(b[q]&&dn[q]+up[q]-1>=170)for(var u=-2;u<=2;u++)if(X+u>=0&&X+u<W)m[q+u]=1}
   for(i=0;i<N;i++){var p=b[i]&&!m[i]?0:255;d[i*4]=d[i*4+1]=d[i*4+2]=p;d[i*4+3]=255}
   x.putImageData(im,0,0);return c
+}
+/* العربي من القراءة الأولى، والكلمات الإنجليزي بس من التانية، حسب مكان الكلمة في الصورة */
+function mergeEng(A,B){
+  var L=(A.lines||[]).map(function(l){return{t:l.text.trim(),box:l.bbox,words:l.words||[]}});
+  if(!L.length)return A.text||"";
+  function over(a,b,k0,k1){return Math.max(0,Math.min(a[k1],b[k1])-Math.max(a[k0],b[k0]))}
+  (B.words||[]).forEach(function(w){
+    var t=String(w.text||"").replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,"");
+    /* حروف كابيتال (AXE) أو كلمة إنجليزي واثق فيها جداً، عشان العربي ما يتبدلش بكلام إنجليزي غلط */
+    var caps=/^[A-Z0-9&.\-]+$/.test(t)&&(t.match(/[A-Z]/g)||[]).length>=2;
+    if(!(caps&&w.confidence>=60)&&!(/^[A-Za-z&.\-]{3,}$/.test(t)&&w.confidence>=85))return;
+    var bx=w.bbox,best=null,bo=0;
+    L.forEach(function(l){var o=over(l.box,bx,"y0","y1");if(o>bo){bo=o;best=l}});
+    if(!best||best.t.indexOf(t)>-1)return;
+    var put=false;
+    best.words.forEach(function(x){
+      if(over(x.bbox,bx,"x0","x1")>.5*(x.bbox.x1-x.bbox.x0)&&best.t.indexOf(x.text)>-1&&!/[0-9]/.test(x.text)){best.t=best.t.replace(x.text,put?"":t);put=true}
+    });
+    if(!put)best.t+=" "+t
+  });
+  return L.map(function(l){return l.t.replace(/\s+/g," ")}).join("\n")
 }
 function trimJunk(t){
   var a=String(t).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u061c\ufeff]/g,"").split(/\s+/).filter(Boolean);
@@ -3052,8 +3079,15 @@ function run(file,langs){
   ban("جاري تحميل قارئ الصور... (أول مرة بس، حوالي 10 ميجا)");
   loadT().then(function(){return toCanvas(file)}).then(function(cv){
     ban("جاري تجهيز القراءة...");
-    return Tesseract.createWorker(langs||"ara",1,{logger:function(m){if(m&&m.status==="recognizing text")ban("جاري قراءة الصورة: "+Math.round((m.progress||0)*100)+"%")}}).then(function(w){
-      return w.setParameters({tessedit_pageseg_mode:"6"}).then(function(){return w.recognize(deline(cv))}).then(function(r){return w.terminate().then(function(){return r})},function(e){try{w.terminate()}catch(x){}throw e})
+    function read(lg,label){
+      return Tesseract.createWorker(lg,1,{logger:function(m){if(m&&m.status==="recognizing text")ban(label+": "+Math.round((m.progress||0)*100)+"%")}}).then(function(w){
+        return w.setParameters({tessedit_pageseg_mode:"6"}).then(function(){return w.recognize(img)}).then(function(r){return w.terminate().then(function(){return r})},function(e){try{w.terminate()}catch(x){}throw e})
+      })
+    }
+    var img=deline(cv);
+    if(langs!=="ara+eng")return read("ara","جاري قراءة الصورة");
+    return read("ara","قراءة العربي (1 من 2)").then(function(A){
+      return read("ara+eng","قراءة الإنجليزي (2 من 2)").then(function(B){A.data.text=mergeEng(A.data,B.data);return A})
     })
   }).then(function(r){
     ban("");var t=((r&&r.data&&r.data.text)||"").split(/\r?\n/).map(trimJunk).filter(Boolean).join("\n");
@@ -3115,7 +3149,7 @@ function learn(raw,p){
   if(!raw||!p)return;var sk=supKey();if(!sk)return;
   var k=lk(raw);if(!k||k===lk(p.name))return;
   var M=ld(MK,{});if(!M||typeof M!=="object")M={};
-  M[sk]=M[sk]||{};M[sk][k]=p.id;sv(MK,M)
+  M[sk]=M[sk]||{};M[sk][k]=p.id;sv(MK,M);if(window.omSync)omSync()
 }
 function learnedP(t){
   var sk=supKey();if(!sk)return null;
@@ -3185,7 +3219,7 @@ addB=function(){
 };
 window.ocrClean=clean;
 function menu(){
-  var Q=getQ(),bs=[["اختار صورة من الاستوديو (عربي)",function(){pickImage("ara")},"main"],["الصورة فيها إنجليزي كمان",function(){pickImage("ara+eng")}],["لصق أسماء من نص منسوخ",function(){review("")}]];
+  var Q=getQ(),bs=[["اختار صورة من الاستوديو (عربي)",function(){pickImage("ara")},"main"],["عربي وإنجليزي (يقرا مرتين)",function(){pickImage("ara+eng")}],["لصق أسماء من نص منسوخ",function(){review("")}]];
   if(Q)bs.unshift(["كمّل القايمة المحفوظة ("+Math.max(0,Q.items.length-Q.i)+" باقي)",function(){show(true)},"main"]);
   bs.push(["إلغاء",null]);
   askBox('<b>قايمة أصناف من فاتورة</b><div class="mute">الصورة بتتقرا على الجهاز نفسه. الأسعار بتكتبها إنت.</div>',bs)
@@ -3839,6 +3873,32 @@ html:not(.mob) body #main.w2 #colL #cb td:nth-child(2){white-space:normal!import
     if(n&&w.every(function(x){return n.indexOf(x)>-1}))return{ok:true,items:[]};
     return _h.apply(this,arguments)
   };
+})();
+</script>
+<script>/* ===== نسخة 118: ربط أسماء الموردين بيتحفظ كمان في cfg.om عشان يدخل النسخة الاحتياطية (من غير مزامنة) ===== */
+(function(){
+  /* cloudWins: لما الإعدادات توصل من السحابة، الأحدث هو اللي جاي منها. غير كده اللي على الجهاز */
+  window.omSync=function(cloudWins){
+    var old=ld("ck_ocrmap",{})||{},C={},M={};
+    try{C=JSON.parse(cfg.om||"{}")||{}}catch(e){}
+    var A=cloudWins?old:C,Bm=cloudWins?C:old;
+    [A,Bm].forEach(function(src){Object.keys(src).forEach(function(k){M[k]=Object.assign({},M[k],src[k])})});
+    var local=window._sv||sv;
+    if(JSON.stringify(M)!==JSON.stringify(old))local("ck_ocrmap",M);
+    var t=JSON.stringify(M);
+    if(t!=="{}"&&cfg.om!==t){cfg.om=t;(window.cloudSyncOk?sv:local)("cfg",cfg)}
+  };
+  var _ac=applyCfg;applyCfg=function(){var r=_ac.apply(this,arguments);omSync(true);return r};
+  /* أول مرة بعد التحديث: ارفع الربط القديم بعد ما المزامنة تخلص تحميل */
+  var ok=0,tm=setInterval(function(){
+    if(!window.cloudSyncOk){ok=0;return}
+    if(++ok<3)return;
+    clearInterval(tm);omSync();if(cfg.om&&!ld("om_up",0)){sv("cfg",cfg);sv("om_up",1)}
+  },5000);
+  var _b=bakNow;bakNow=function(){omSync();return _b.apply(this,arguments)};
+  function keep(f){return function(){var o=cfg.om,r=f.apply(this,arguments);if(o&&!cfg.om){cfg.om=o;(window._sv||sv)("cfg",cfg)}return r}}
+  resetCfg=keep(resetCfg);saveCfg=keep(saveCfg);
+  omSync()
 })();
 </script>
 </body>
