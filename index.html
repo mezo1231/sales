@@ -178,7 +178,7 @@ function act(n){
 }
 document.addEventListener("keydown",function(e){var m=/^F(\d+)$/.exec(e.key);if(m&&[1,2,3,4,5,6,8,9,12].indexOf(+m[1])>-1){e.preventDefault();act(+m[1])}});
 function drawSale(){
-  var S=[[1,"استعلام"],[2,"حركة الصنف"],[3,"آخر الفواتير"],[4,"حفظ وطباعة"],[5,"الكمية"],[6,"السعر"],[8,"حذف سطر"],[9,"حفظ"],[12,"صنف جديد"]];
+  var S=[[1,"استعلام"],[2,"حركة الصنف"],[3,"كرتونة / دستة / ستاند"],[4,"حفظ وطباعة"],[5,"الكمية"],[6,"السعر"],[8,"حذف سطر"],[9,"حفظ"],[12,"صنف جديد"]];
   $("main").innerHTML='<div id="st" class="flex" style="overflow-x:auto;margin-bottom:10px"></div><div class="box"><div class="flex" id="md"></div></div>'+
   '<div class="box"><div class="mute">الصنف</div><div class="flex"><input id="bc" placeholder="امسح الباركود أو اكتب الاسم" autocomplete="off"><button onclick="scan(function(v){$(\'bc\').value=v;if(dupBars(v).length)pick(lookup(v));else unknownBar(v)})" aria-label="كاميرا">📷</button></div><div id="sg"></div><div class="mute" id="info"></div>'+
   '<div class="grid"><div><div class="mute">الكمية</div><input id="qy" type="number" inputmode="decimal" placeholder="1"></div><div><div class="mute">السعر</div><input id="pr" type="number" inputmode="decimal"></div></div><br><button class="main" onclick="addLine()">إضافة</button></div>'+
@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=125,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=126,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1310,7 +1310,7 @@ var HM='<button class="hm" onclick="go(\'home\')" aria-label="الرئيسية">
 var open=false;
 function locked(){return !!ld("ck_mgr",null)&&!open}
 function hs(s){var h=5381;for(var i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return String(h)}
-function mark(){document.body.classList.toggle("lock",locked());[1,2,3,12].forEach(function(n){var b=document.querySelector('.sc button[onclick="act('+n+')"]');if(b)b.style.display=can({1:"price",2:"move",3:"inv",12:"new"}[n])?"":"none"});var y=document.querySelector('button[onclick="eye()"]');if(y)y.style.display=can("profit")?"":"none";document.body.classList.toggle("sale",tab==="sale")}
+function mark(){document.body.classList.toggle("lock",locked());[1,2,12].forEach(function(n){var b=document.querySelector('.sc button[onclick="act('+n+')"]');if(b)b.style.display=can({1:"price",2:"move",3:"inv",12:"new"}[n])?"":"none"});var y=document.querySelector('button[onclick="eye()"]');if(y)y.style.display=can("profit")?"":"none";document.body.classList.toggle("sale",tab==="sale")}
 function no(){say("يا رب")}
 var PL=[["cust","العملاء"],["supp","الموردين"],["buy","المشتريات"],["inv","الفواتير (عرض وتعديل)"],["prod","الأصناف (تعديل وملصقات)"],["price","F1 استعلام وتعديل الأسعار"],["move","F2 حركة الصنف"],["new","F12 صنف جديد"],["cost","زرار س (سعر الشراء)"],["profit","إظهار الربح"],["delpe","مسح عميل أو مورد"],["bak","النسخ الاحتياطي"],["xl","إكسل"]];
 function can(k){return !locked()||!!ld("ck_perm",{cust:1,cost:1})[k]}
@@ -3933,7 +3933,7 @@ html:not(.mob) body #main.w2 #colL #cb td:nth-child(2){white-space:normal!import
 /* نسخة 125: بيع بالكرتونة والدستة والستاند — السطر متخزن بالقطع، وun/pn/up للعرض بس */
 (function(){
 window.uq=function(x){if(x.un&&x.pn>0){var c=x.qty/x.pn;if(c===Math.floor(c)&&Math.abs(x.sell*x.pn-x.up)<0.01)return{q:c+" "+x.un,p:x.up}}return{q:x.qty,p:x.sell}};
-var DEF={"كرتونة":"","دستة":12,"ستاند":24},ctx=null;
+var DEF={"كرتونة":"","دستة":12,"ستاند":""},ctx=null;
 function item(){if(ctx.buy)return bsel||lookup($("bn").value);var id=ctx.i>=0?cart[ctx.i].id:cur.id;return P.find(function(x){return x.id==id})}
 window.uOpen=function(i){
   var buy=!$("pr")&&!!$("bp")&&!(i>=0),c=i>=0?cart[i]:null;ctx={buy:buy,i:i>=0?i:-1};
@@ -3963,11 +3963,13 @@ window.uOk=function(){
 };
 var ed=editLine;editLine=function(i,w){if(cart[i]&&uq(cart[i]).q!==cart[i].qty){sel=i;uOpen(i)}else ed(i,w)};
 function btn(){
-  ["addLine()","addB()"].forEach(function(a){var b=document.querySelector('#main button[onclick="'+a+'"]');
-    if(b&&!document.querySelector("#main .ubtn")){var u=document.createElement("button");u.type="button";u.className="ubtn";u.textContent="📦 كرتونة / دستة / ستاند (Insert)";u.onclick=function(){uOpen()};b.insertAdjacentElement("afterend",u)}})
+  ["addB()"].forEach(function(a){var b=document.querySelector('#main button[onclick="'+a+'"]');
+    if(b&&!document.querySelector("#main .ubtn")){var u=document.createElement("button");u.type="button";u.className="ubtn";u.textContent="📦 كرتونة (F3)";u.onclick=function(){uOpen()};b.insertAdjacentElement("afterend",u)}})
 }
 new MutationObserver(btn).observe($("main"),{childList:true,subtree:true});btn();
-document.addEventListener("keydown",function(e){if(e.key==="Insert"&&document.querySelector("#main .ubtn")&&!$("ut")){e.preventDefault();uOpen()}},true);
+var _act=act;act=function(n){if(n===3&&(tab==="sale"||tab==="buy")){if(!$("ut"))uOpen();return}_act(n)};
+function wrapQty(){document.querySelectorAll("td").forEach(function(t){var m=/^([0-9.]+) (كرتونة|دستة|ستاند)$/.exec(t.textContent);if(m&&!t.querySelector("small"))t.innerHTML=m[1]+'<small style="display:block;white-space:nowrap;font-size:.7em">'+m[2]+"</small>"})}
+new MutationObserver(wrapQty).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
