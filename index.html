@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=123,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=124,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -456,7 +456,7 @@ function saveP(){
   var bs=parseBars($("ec").value);ep.name=n;ep.bar=bs[0]||"";ep.b2=bs.slice(1);ep.buy=b;ep.sell=s;ep.whole=isNaN(w)?s:w;sv("p",P);say("تم الحفظ");draw()
 }
 function newItem(){
-  var v=$("bc")?$("bc").value.trim():"",dg=/^[0-9]{6,}$/.test(v),ip=function(i,l){return'<div><div class="mute">'+l+'</div><input id="'+i+'" type="number" inputmode="decimal"></div>'};
+  var v=$("bc")?$("bc").value.trim():"",dg=/^(\]C1|د[{}]1)?[0-9]{6,}$/.test(v),ip=function(i,l){return'<div><div class="mute">'+l+'</div><input id="'+i+'" type="number" inputmode="decimal"></div>'};
   $("ov").innerHTML='<div class="box"><h3>صنف جديد</h3><div class="mute">الباركود الأساسي (هو اللي بيطبع على الملصق)</div><input id="oc" value="'+(dg?esc(v):"")+'" placeholder="اختياري"><br><br><button onclick="scan(addBar)">📷 مسح باركود</button><br><br><div class="mute">أكواد أخرى (اختياري، كود في كل سطر، مش بتطبع على الملصق)</div><textarea id="oc2" rows="2"></textarea><br><br><div class="mute">الاسم</div><input id="on" value="'+(dg?"":esc(v))+'"><br><br><div class="grid">'+ip("ob","سعر الشراء")+ip("ow","الجملة")+ip("os","القطاعي")+'</div><br><div class="mute">مواصفات الصنف (اختياري، بتتحسب في البحث)</div><textarea id="osp" rows="2"></textarea><br><br><button class="main" onclick="saveOv()">حفظ والرجوع</button><br><br><button onclick="closeOv()">إلغاء</button></div>';
   $("ov").style.display="block";$("ov").scrollTop=0;setTimeout(function(){$(dg||!v?"on":"ob").focus()},60)
 }
@@ -1760,7 +1760,7 @@ scan=async function(cb){
 (function(){
 var code="",pend="";
 var _db=drawBuy;drawBuy=function(){_db();if(pend){var d=dupBars(pend);if(d.length){pend="";bpick(d[0].id)}}};
-window.isCode=function(v){return /^[0-9]{6,}$/.test(v)||(/^[0-9]{4,}$/.test(v)&&!lookup(v))};
+window.isCode=function(v){return /^(\]C1|د[{}]1)?[0-9]{6,}$/.test(v)||(/^[0-9]{4,}$/.test(v)&&!lookup(v))};
 function mayAdd(){return !document.body.classList.contains("lock")||!!ld("ck_perm",{cust:1,cost:1}).new}
 window.unknownBar=function(v){
   if(!v)return;
