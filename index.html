@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=128,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=129,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -3968,9 +3968,12 @@ function autoU(c){var p=P.find(function(x){return x.id==c.id}),k=p&&p.pk&&["كر
 var _add=addLine;addLine=function(){var n=cart.length,q=cart.reduce(function(a,c){return a+c.qty},0);_add();
   if(cart.length>n||cart.reduce(function(a,c){return a+c.qty},0)>q){var l=cart[sel];if(l&&(!l.un||l.auto)){l.auto=1;upd()}}};
 var _upd=upd;upd=function(){cart.forEach(function(c){if(c.auto)autoU(c)});_upd()};
+/* نسخة 129: زرار F3 في المشتريات تحت مع زراير F، والزراير كلها بترتيب أرقامها */
 function btn(){
-  ["addB()"].forEach(function(a){var b=document.querySelector('#main button[onclick="'+a+'"]');
-    if(b&&!document.querySelector("#main .ubtn")){var u=document.createElement("button");u.type="button";u.className="ubtn";u.textContent="📦 كرتونة (F3)";u.onclick=function(){uOpen()};b.insertAdjacentElement("afterend",u)}})
+  var m=$("main");if(tab==="buy"){var sc=m.querySelector(".sc");if(sc&&!document.querySelector('.sc button[onclick="act(3)"]')){var u=document.createElement("button");u.type="button";u.setAttribute("onclick","act(3)");u.innerHTML="<b>F3</b>كرتونة / دستة / ستاند";sc.appendChild(u)}}
+  var one=document.querySelector('.sc button[onclick="act(1)"]'),box=one&&one.parentNode;
+  if(box)[4,9].forEach(function(n){var b=document.querySelector('.sc button[onclick="act('+n+')"]');if(b&&b.parentNode!==box)box.appendChild(b)});
+  document.querySelectorAll(".sc button").forEach(function(b){var t=b.querySelector("b"),n=t&&/^F(\d+)$/.exec(t.textContent.trim()),v=n?n[1]:"100";if(b.style.order!==v)b.style.order=v})
 }
 new MutationObserver(btn).observe($("main"),{childList:true,subtree:true});btn();
 var _act=act;act=function(n){if(n===3&&(tab==="sale"||tab==="buy")){if(!$("ut"))uOpen();return}_act(n)};
