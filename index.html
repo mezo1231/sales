@@ -406,7 +406,7 @@ function draw(){
 var _up=upd;
 upd=function(){_up();sv("draft",{cart:cart,mode:mode,disc:disc})};
 (function(){var d=ld("draft",null);if(d&&d.cart&&d.cart.length){cart=d.cart;mode=d.mode||mode;disc=d.disc||0}})();
-var VER=131,askBs=[],pendingP=null,lt=0,li=-1;
+var VER=132,askBs=[],pendingP=null,lt=0,li=-1;
 function ML(m){return m==="w"?"جملة":m==="r"?"قطاعي":m==="b"?"سعر الشراء":""}
 function priceOf(p){return mode==="w"?p.whole:mode==="b"?p.buy:p.sell}
 function askBox(h,bs){askBs=bs;$("mdl").innerHTML='<div class="mb"><div>'+h+"</div>"+bs.map(function(b,i){return'<button class="'+(b[2]||"")+'" onclick="askGo('+i+')">'+b[0]+"</button>"}).join("")+"</div>";$("mdl").style.display="flex"}
@@ -1123,11 +1123,22 @@ var auth=firebase.auth(),db=firebase.firestore();
 db.enablePersistence({synchronizeTabs:true}).catch(function(){});
 var ARR=["p","i","b","c","s"],OBJ=["cfg","sq"],G={p:"P",i:"I",b:"B",c:"C",s:"S",cfg:"cfg",sq:"SQ"},known={},synced={},asking={},sigs={},uid=null,unsubs=[],base=window.sv;
 window._sv=base;
+/* نسخة 132: _sv = وقت وصول المستند للسحابة بساعة السحابة. بيتبعت مع كل كتابة وما بيتخزنش على الجهاز */
+var ls2={};
+window._W=function(d){return Object.assign({},d,{_sv:firebase.firestore.FieldValue.serverTimestamp()})};
+function ns(d){if(d&&"_sv" in d){d=Object.assign({},d);delete d._sv}return d}
+function mark2(k,s){if(s.metadata.fromCache||asking[k])return;s.docs.forEach(function(x){var t=x.data()._sv;if(t&&t.toMillis){var m=t.toMillis();if(m>(ls2[k]||0))ls2[k]=m}})}
+/* سحب إضافي: اللي وصل السحابة متأخر (اتعمل والنت فاصل). بيتجاهل "removed" عشان ما يمسحش حاجة من الجهاز */
+function listenSv(k){var st={first:false,dec:null,snap:null,inc:true};
+  var q=col(k).where("_sv",">",firebase.firestore.Timestamp.fromMillis(Math.max(0,(ls2[k]||0)-MARG)));
+  unsubs.push(q.onSnapshot({includeMetadataChanges:true},function(s){if(asking[k])return;
+    procArr(k,{metadata:s.metadata,docs:s.docs,docChanges:function(){return s.docChanges().filter(function(c){return c.type!=="removed"})}},st);
+    mark2(k,s);saveSt(k)},function(e){console.error(e);cloudFail(e)}))}
 var ls={},lf={},FULLMS=86400000,MARG=900000,noSave=false,svT={};
 function hh(s){var h1=3735928559,h2=1103547991,c;for(var i=0;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
 function ckey(k){return"ck2:"+uid+":"+k}
 function loadSt(k){try{var o=JSON.parse(localStorage.getItem(ckey(k))||"null");if(o&&o.v===2&&o.kn&&typeof o.ls==="number"&&typeof o.lf==="number")return o}catch(e){}return null}
-function saveSt(k){if(noSave||!uid||!synced[k]||asking[k])return;clearTimeout(svT[k]);svT[k]=setTimeout(function(){if(noSave)return;try{localStorage.setItem(ckey(k),JSON.stringify({v:2,ls:ls[k]||0,lf:lf[k]||0,kn:known[k]||{}}))}catch(e){}},800)}
+function saveSt(k){if(noSave||!uid||!synced[k]||asking[k])return;clearTimeout(svT[k]);svT[k]=setTimeout(function(){if(noSave)return;try{localStorage.setItem(ckey(k),JSON.stringify({v:2,ls:ls[k]||0,lf:lf[k]||0,ls2:ls2[k]||0,kn:known[k]||{}}))}catch(e){}},800)}
 function dropSt(){noSave=true;ARR.forEach(function(k){clearTimeout(svT[k]);try{localStorage.removeItem(ckey(k))}catch(e){}})}
 function cj(o){if(Array.isArray(o))return"["+o.map(cj).join(",")+"]";if(o&&typeof o==="object")return"{"+Object.keys(o).sort().filter(function(x){return o[x]!==undefined}).map(function(x){return JSON.stringify(x)+":"+cj(o[x])}).join(",")+"}";return JSON.stringify(o)}
 function rid(r){return String(r.id!=null?r.id:r.no)}
@@ -1149,7 +1160,7 @@ showAsk("<b>فيه اختلاف كبير بين الجهاز ده والسحاب
 function root(){return db.collection("users").doc(uid)}
 function col(k){return root().collection(k)}
 function meta(k){return root().collection("meta").doc(k)}
-function commit(ops){for(var i=0;i<ops.length;i+=400){(function(p){var b=db.batch();p.forEach(function(o){o.del?b.delete(o.ref):b.set(o.ref,o.data)});b.commit().catch(function(e){console.error(e);cloudFail(e);var c=e&&e.code;if(c!=="unavailable"&&c!=="cancelled")dropSt()})})(ops.slice(i,i+400))}}
+function commit(ops){for(var i=0;i<ops.length;i+=400){(function(p){var b=db.batch();p.forEach(function(o){o.del?b.delete(o.ref):b.set(o.ref,window._W(o.data))});b.commit().catch(function(e){console.error(e);cloudFail(e);var c=e&&e.code;if(c!=="unavailable"&&c!=="cancelled")dropSt()})})(ops.slice(i,i+400))}}
 function pushArr(k){if(!synced[k]||asking[k])return;var cur=window.ld(k,[]),map={},kn=known[k]||{},ops=[];
 cur.forEach(function(r){var id=rid(r),j=cj(r),hj=hh(j);map[id]=hj;if(kn[id]!==hj)ops.push({ref:col(k).doc(id),data:JSON.parse(j)})});
 Object.keys(kn).forEach(function(id){if(!(id in map))ops.push({ref:col(k).doc(id),data:{_d:1,ut:Date.now()}})});
@@ -1160,9 +1171,9 @@ function pushObj(k,v){meta(k).set(JSON.parse(cj(k==="cfg"?shr(v):v))).catch(func
 var tm;function redraw(){clearTimeout(tm);tm=setTimeout(function(){var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{if(!window.cart||!window.cart.length)draw()}catch(e){}},300)}
 function apply(k,v){base(k,v);window[G[k]]=v;if(k==="cfg"&&window.applyCfg)try{applyCfg()}catch(e){}redraw()}
 function listenArr(k){var st={first:true,dec:null,snap:null,inc:false},s0=loadSt(k);
-if(s0&&window.ld(k,[]).length>0&&Date.now()>=s0.lf&&Date.now()-s0.lf<FULLMS){st.inc=true;known[k]=s0.kn;ls[k]=s0.ls;lf[k]=s0.lf}else{ls[k]=0;lf[k]=Date.now()}
+if(s0&&typeof s0.ls2==="number"&&window.ld(k,[]).length>0&&Date.now()>=s0.lf&&Date.now()-s0.lf<FULLMS){st.inc=true;known[k]=s0.kn;ls[k]=s0.ls;lf[k]=s0.lf;ls2[k]=s0.ls2}else{ls[k]=0;lf[k]=Date.now()}
 var q=st.inc?col(k).where("ut",">",Math.max(0,s0.ls-MARG)):col(k);
-return q.onSnapshot({includeMetadataChanges:true},function(s){(window.cloudDg=window.cloudDg||{})[k]={n:s.size,fc:s.metadata.fromCache,inc:st.inc};if(!(st.first&&s.metadata.fromCache))st.snap=s;procArr(k,s,st)},function(e){console.error(e);cloudFail(e)})}
+return q.onSnapshot({includeMetadataChanges:true},function(s){(window.cloudDg=window.cloudDg||{})[k]={n:s.size,fc:s.metadata.fromCache,inc:st.inc};if(!(st.first&&s.metadata.fromCache))st.snap=s;procArr(k,s,st);if(!st.inc&&!st.first)mark2(k,s),saveSt(k);if(st.inc&&!st.first&&!st.sv){st.sv=true;listenSv(k)}},function(e){console.error(e);cloudFail(e)})}
 function procArr(k,s,st){
 var fc=s.metadata.fromCache;if(st.first&&fc)return;if(asking[k])return;
 var chg;if(st.first)chg=s.docs.map(function(d){return{type:"added",doc:d}});else{chg=s.docChanges();if(!chg.length){if(!fc&&window.cloudErr){window.cloudErr=null;redraw()}return}}
@@ -1171,7 +1182,7 @@ arr.forEach(function(r,i){if(r)idx[rid(r)]=i});
 if(st.first&&!st.inc){var rem={};s.docs.forEach(function(x){rem[x.id]=1;if(!(x.id in idx)&&!x.data()._d)onlyCloud++});arr.forEach(function(r){if(r&&!(rid(r) in rem))lost.push(rid(r))})}
 else if(!st.first)chg.forEach(function(c){if(c.type==="removed"&&c.doc.id in idx)lost.push(c.doc.id)});
 if(!st.dec&&lost.length>=50&&lost.length>=0.3*arr.length){st.pend=s;massAsk(k,st,lost,onlyCloud);return}
-chg.forEach(function(c){var id=c.doc.id,d=c.doc.data();
+chg.forEach(function(c){var id=c.doc.id,d=ns(c.doc.data());
 if(c.type==="removed"){if(id in idx&&arr[idx[id]]&&st.dec!=="device"){arr[idx[id]]=null;ch=true;if(sigs[k])delete sigs[k][id]}delete kn[id];return}
 if(!c.doc.metadata.hasPendingWrites){var u=Math.min(+d.ut||0,Date.now());if(u>(ls[k]||0))ls[k]=u}
 if(d._d){if(id in idx&&arr[idx[id]]&&st.dec!=="device"){var l0=arr[idx[id]];if((l0.ut||0)>(d.ut||0)){keep=true}else{arr[idx[id]]=null;ch=true;if(sigs[k])delete sigs[k][id]}}delete kn[id];return}
@@ -1194,7 +1205,7 @@ if(k==="sq"){nv=Object.assign({},cur);Object.keys(r).forEach(function(x){nv[x]=M
 if(cj(nv)!==cj(cur))apply(k,nv);
 if(k==="sq"&&cj(nv)!==cj(r))pushObj(k,nv)},function(e){console.error(e);cloudFail(e)})}
 window.sv=function(k,v){if(ARR.indexOf(k)>-1&&Array.isArray(v))stamp(k,v);base(k,v);if(!uid)return;if(ARR.indexOf(k)>-1)pushArr(k);else if(OBJ.indexOf(k)>-1)pushObj(k,v)};
-function start(){unsubs.forEach(function(u){u()});unsubs=[];known={};synced={};asking={};sigs={};ls={};lf={};noSave=false;window.cloudSyncOk=false;window.cloudAsk=false;
+function start(){unsubs.forEach(function(u){u()});unsubs=[];known={};synced={};asking={};sigs={};ls={};lf={};ls2={};noSave=false;window.cloudSyncOk=false;window.cloudAsk=false;
 ARR.forEach(function(k){unsubs.push(listenArr(k))});OBJ.forEach(function(k){unsubs.push(listenObj(k))})}
 /* تصفير السحابة مرة واحدة: العلامة بتتسجل في السحابة نفسها عشان أي جهاز تاني ما يعيدش المسح */
 var LB={p:"الأصناف",i:"الفواتير",b:"المشتريات",c:"العملاء",s:"الموردين"};
@@ -1220,7 +1231,7 @@ try{base("p",arr)}catch(e){}
 window.P=arr;
 var ops=arr.map(function(r){var j=cj(r);map[rid(r)]=hh(j);return{ref:col("p").doc(rid(r)),data:JSON.parse(j)}});
 var done=0,chain=Promise.resolve();
-for(var i=0;i<ops.length;i+=200)(function(part){chain=chain.then(function(){bn("جاري رفع الأصناف: "+done+" من "+ops.length);var b=db.batch();part.forEach(function(o){b.set(o.ref,o.data)});return tmo(b.commit(),"رفع الأصناف").then(function(){done+=part.length})})})(ops.slice(i,i+200));
+for(var i=0;i<ops.length;i+=200)(function(part){chain=chain.then(function(){bn("جاري رفع الأصناف: "+done+" من "+ops.length);var b=db.batch();part.forEach(function(o){b.set(o.ref,window._W(o.data))});return tmo(b.commit(),"رفع الأصناف").then(function(){done+=part.length})})})(ops.slice(i,i+200));
 chain.then(function(){
 known.p=map;synced.p=true;asking.p=false;saveSt("p");window.cloudAsk=false;window.cloudErr=null;bn("");redraw();
 rmsg("تم رفع "+done+" صنف للسحابة وجاءت تأكيدات السيرفر.\nافتح Firebase ← Firestore ← users ← حسابك ← p وتأكد إنها ظهرت.")
@@ -1264,7 +1275,7 @@ function doDedup(oldG){
 try{dl("backup-before-clean-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({p:window.ld("p",[]),i:window.ld("i",[]),b:window.ld("b",[]),c:window.ld("c",[]),s:window.ld("s",[]),cfg:window.ld("cfg",{})}),"application/json")}catch(e){}
 var ids=oldG.map(function(r){return rid(r)}),done=0,gone={},chain=Promise.resolve();
 function finishLocal(){var keep=window.ld("p",[]).filter(function(r){return r&&!gone[rid(r)]});base("p",keep);window.P=keep;Object.keys(gone).forEach(function(id){if(known.p)delete known.p[id]});saveSt("p");redraw()}
-for(var i=0;i<ids.length;i+=200)(function(part){chain=chain.then(function(){bn("جاري مسح المكررات: "+done+" من "+ids.length);var b=db.batch();part.forEach(function(id){b.set(col("p").doc(id),{_d:1,ut:Date.now()})});return tmo(b.commit(),"مسح المكررات").then(function(){part.forEach(function(id){gone[id]=1});done+=part.length})})})(ids.slice(i,i+200));
+for(var i=0;i<ids.length;i+=200)(function(part){chain=chain.then(function(){bn("جاري مسح المكررات: "+done+" من "+ids.length);var b=db.batch();part.forEach(function(id){b.set(col("p").doc(id),window._W({_d:1,ut:Date.now()}))});return tmo(b.commit(),"مسح المكررات").then(function(){part.forEach(function(id){gone[id]=1});done+=part.length})})})(ids.slice(i,i+200));
 chain.then(function(){finishLocal();bn("");rmsg("تم مسح "+done+" صنف مكرر من الجهاز والسحابة.\nالمتبقي "+window.ld("p",[]).length+" صنف.\nبعدين افتح الكمبيوتر القديم واختار \"السحابة هي الصح\" لو ظهر سؤال.")}).catch(function(e){finishLocal();bn("");console.error(e);rmsg("وقف المسح عند "+done+" من "+ids.length+": "+((e&&e.code)||"")+" "+((e&&e.message)||"")+"\nاللي اتمسح اتشال من الجهاز كمان. جرّب تاني بعد تجديد الحصة (10 صباحاً).")})}
 var _dh4=window.drawHome;
 window.drawHome=function(){_dh4();var m=$("main");if(!m)return;
